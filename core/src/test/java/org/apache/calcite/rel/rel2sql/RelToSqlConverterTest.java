@@ -3299,6 +3299,16 @@ class RelToSqlConverterTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2603">[CALCITE-2603]
+   * Error double literal with exponential when unparsing with RelToSqlConverter</a>. */
+  @Test void testDoubleLiteralWithExponent() {
+    final String query = "select 6.023E-23 as x from \"product\"";
+    final String expected = "SELECT 6.023E-23 AS \"X\"\n"
+        + "FROM \"foodmart\".\"product\"";
+    sql(query).ok(expected);
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-1607">[CALCITE-1607]
    * RelToSqlConverter assertion error with projection over sort</a>. */
   @Test void testProjectOverSort() {
