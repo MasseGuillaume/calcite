@@ -3012,6 +3012,24 @@ public class SqlParserTest {
     sql(sql).ok(expected);
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-5185">[CALCITE-5185]
+   * The required parentheses for WITH ITEM QUERY are missing when
+   * SqlPrettyWriter.config().withAlwaysUseParentheses(false)</a>. */
+  @Test void testWithUnionUnparseWithoutParentheses() throws SqlParseException {
+    final String sql = "with emp2 as (select * from emp union all select * from emp)\n"
+        + "select * from emp2\n"
+        + "union\n"
+        + "select * from emp2";
+    final SqlNode node = SqlParser.create(sql).parseQuery();
+    final String unparsed =
+        node.toSqlString(c -> c.withAlwaysUseParentheses(false)).getSql();
+    assertThat(unparsed, containsString("AS (SELECT *"));
+    // The generated SQL is valid, and has the same meaning
+    final SqlNode node2 = SqlParser.create(unparsed).parseQuery();
+    assertThat(node2, hasToString(node.toString()));
+  }
+
   @Test void testWithNestedInSubQuery() {
     // SQL standard does not allow sub-query to contain WITH but we do
     final String sql = "with emp2 as (select * from emp)\n"
