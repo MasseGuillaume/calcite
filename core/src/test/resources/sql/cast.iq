@@ -2228,6 +2228,18 @@ WHERE empno = 7369;
 
 !ok
 
+# [CALCITE-1857] Implement CAST for Array
+select cast(a as double array) as d, cast(b as integer array) as i
+from (values (array[1, 2], array['3', '4'])) as t (a, b);
++------------+--------+
+| D          | I      |
++------------+--------+
+| [1.0, 2.0] | [3, 4] |
++------------+--------+
+(1 row)
+
+!ok
+
 !use scott-negative-scale
 SELECT CAST(CAST(CAST(deptno * 1000 AS DECIMAL(2, -3)) AS VARCHAR(3)) AS VARCHAR) AS n1
 FROM emp
