@@ -2269,4 +2269,34 @@ SELECT CASE WHEN true THEN ARRAY[1, 2] WHEN false THEN ARRAY[3] ELSE null END AS
 C INTEGER ARRAY
 !type
 
+# [CALCITE-4782] Allow 'CAST(numeric AS BOOLEAN)' (if enabled by conformance)
+# Result validated with PostgreSQL
+select n, cast(n as boolean) as b
+from (values (0), (1), (2), (-3)) as t (n);
++----+-------+
+| N  | B     |
++----+-------+
+| -3 | true  |
+|  0 | false |
+|  1 | true  |
+|  2 | true  |
++----+-------+
+(4 rows)
+
+!ok
+
+# As above, but DOUBLE.
+select n, cast(n as boolean) as b
+from (values (0e0), (1.5e0), (133.33e0)) as t (n);
++--------+-------+
+| N      | B     |
++--------+-------+
+|    0.0 | false |
+|    1.5 | true  |
+| 133.33 | true  |
++--------+-------+
+(3 rows)
+
+!ok
+
 # End cast.iq
