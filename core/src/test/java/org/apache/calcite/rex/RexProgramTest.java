@@ -5583,6 +5583,16 @@ class RexProgramTest extends RexProgramTestBase {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-5228">[CALCITE-5228]
+   * RexSimplify.simplifyCast throws NumberFormatException</a>. */
+  @Test void testSimplifyCastRealLiteralToInteger() {
+    final RexNode real =
+        rexBuilder.makeApproxLiteral(new BigDecimal("42.1"),
+            typeFactory.createSqlType(SqlTypeName.REAL));
+    checkSimplify(abstractCast(real, tInt()), "42");
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-4398">[CALCITE-4398]
    * RexSimplify introduces cast(nullable as nonnull)</a>. */
   @Test void testSimplifyIsNotNullOfCase() {
