@@ -83,6 +83,7 @@ import org.apache.calcite.sql.dialect.OracleSqlDialect;
 import org.apache.calcite.sql.dialect.PhoenixSqlDialect;
 import org.apache.calcite.sql.dialect.PostgresqlSqlDialect;
 import org.apache.calcite.sql.dialect.PrestoSqlDialect;
+import org.apache.calcite.sql.dialect.RedshiftSqlDialect;
 import org.apache.calcite.sql.dialect.SqliteSqlDialect;
 import org.apache.calcite.sql.dialect.StarRocksSqlDialect;
 import org.apache.calcite.sql.fun.SqlBetweenOperator;
@@ -3296,6 +3297,40 @@ class RelToSqlConverterTest {
         .ok(prestoExpected)
         .withTrino()
         .ok(trinoExpected);
+  }
+
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-3933">[CALCITE-3933]
+   * Incorrect SQL Emitted for Unicode for Several Dialects</a>. */
+  @Test void testNonAsciiLiteral() {
+    final Function<RelBuilder, RelNode> relFn = b -> b
+        .scan("EMP")
+        .filter(b.equals(b.field("ENAME"), b.literal("sch\u00f6n")))
+        .project(b.field("EMPNO"))
+        .build();
+    relFn(relFn)
+        .withBigQuery().ok("SELECT EMPNO\n"
+            + "FROM scott.EMP\n"
+            + "WHERE ENAME = 'sch\u00f6n'")
+        .withMysql().ok("SELECT `EMPNO`\n"
+            + "FROM `scott`.`EMP`\n"
+            + "WHERE `ENAME` = 'sch\u00f6n'")
+        .withRedshift().ok("SELECT \"EMPNO\"\n"
+            + "FROM \"scott\".\"EMP\"\n"
+            + "WHERE \"ENAME\" = 'sch\u00f6n'");
+  }
+
+  /** As {@link #testNonAsciiLiteral()}, but a character that needs two Java chars. */
+  @Test void testQuoteSupplementaryCharacter() {
+    final String s = "a\ud83d\ude00";
+    final List<SqlDialect> dialects =
+        ImmutableList.of(BigQuerySqlDialect.DEFAULT, MysqlSqlDialect.DEFAULT,
+            RedshiftSqlDialect.DEFAULT);
+    for (SqlDialect dialect : dialects) {
+      final StringBuilder buf = new StringBuilder();
+      dialect.quoteStringLiteral(buf, null, s);
+      assertThat(buf, hasToString("'" + s + "'"));
+    }
   }
 
   /** Test case for
