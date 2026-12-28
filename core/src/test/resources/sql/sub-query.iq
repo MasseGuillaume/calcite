@@ -12144,6 +12144,34 @@ from dept;
 
 !ok
 
+!set expand true
+
+# [CALCITE-3507] Mismatched type AssertionError or incorrect logical plan on correlated query
+# Result validated with PostgreSQL
+select distinct f.deptno, f.job
+from emp as f
+where not exists (
+  select *
+  from dept as l, emp as s
+  where l.deptno = f.deptno
+  and s.job = f.job
+  and l.deptno + 10 = s.deptno)
+order by f.deptno, f.job;
++--------+-----------+
+| DEPTNO | JOB       |
++--------+-----------+
+|     10 | PRESIDENT |
+|     20 | ANALYST   |
+|     30 | CLERK     |
+|     30 | MANAGER   |
+|     30 | SALESMAN  |
++--------+-----------+
+(5 rows)
+
+!ok
+
+!set expand false
+
 # [CALCITE-7974] Many query rewrites lose the WITHIN GROUP sort order and/or
 # FILTER and/or WITHIN DISTINCT of an Aggregate
 # All results validated with PostgreSQL 14.
