@@ -258,6 +258,46 @@ select deptno, (select empno from "scott".emp order by empno limit 1) as x from 
 !ok
 
 # Scalar subquery on VALUES; based on a query mentioned in
+# [CALCITE-5864] getValueAs reports the wrong number of milliseconds for WEEK and the wrong number of months for QUARTER
+select timestamp '2020-01-01 00:00:00' + interval '2' week as w,
+  timestamp '2020-01-01 00:00:00' + interval '2' quarter as q;
++---------------------+---------------------+
+| W                   | Q                   |
++---------------------+---------------------+
+| 2020-01-15 00:00:00 | 2020-07-01 00:00:00 |
++---------------------+---------------------+
+(1 row)
+
+!ok
+
+select cast(deptno as integer) * interval '1' week as w
+from dept
+where deptno = 10;
++-----+
+| W   |
++-----+
+| +70 |
++-----+
+(1 row)
+
+!ok
+
+# As above, but multiply a nullable column by YEAR, QUARTER, MONTH and WEEK.
+select i, i * interval '1' year as y, i * interval '1' quarter as q,
+  i * interval '1' month as m, i * interval '1' week as w
+from (values (1), (null), (-2)) as t (i)
+order by i;
++----+----+----+----+-----+
+| I  | Y  | Q  | M  | W   |
++----+----+----+----+-----+
+| -2 | -2 | -6 | -2 | -14 |
+|  1 | +1 | +3 | +1 | +7  |
+|    |    |    |    |     |
++----+----+----+----+-----+
+(3 rows)
+
+!ok
+
 # [CALCITE-3244] RelDecorrelator unable to decorrelate expression with filter and aggregate on top
 select
     (select count(t2.id)
