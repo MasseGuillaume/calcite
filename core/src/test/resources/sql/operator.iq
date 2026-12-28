@@ -404,6 +404,36 @@ select power(cast(10 as double), cast(2 as decimal)) as p;
 
 !ok
 
+# [CALCITE-1863] Timestamp "<>" operator compares box references instead of values
+# Result validated with PostgreSQL
+select e.empno
+from emp as e
+join emp as f on e.empno = f.empno
+where e.hiredate <> f.hiredate;
++-------+
+| EMPNO |
++-------+
++-------+
+(0 rows)
+
+!ok
+
+# As above, but with nullable TIMESTAMP values.
+# Result validated with PostgreSQL
+with t (i, ts) as (
+  values (1, timestamp '2017-01-01 00:00:00'), (2, cast(null as timestamp)))
+select a.i
+from t as a
+join t as b on a.i = b.i
+where a.ts <> b.ts;
++---+
+| I |
++---+
++---+
+(0 rows)
+
+!ok
+
 !use bookstore
 
 select au."birthPlace"['city'] as city from "bookstore"."authors" au;
