@@ -6309,6 +6309,15 @@ public class JdbcTest {
             "department_id=19; EXPR$1=17670; EXPR$2=17670");
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-4943">[CALCITE-4943]
+   * Type mismatch in Project / HepPlanner: INTEGER to JavaType(int)</a>. */
+  @Test void testNestedCorrelatedScalarSubQuery() {
+    CalciteAssert.hr()
+        .query("select (select (select t.\"empid\")) as c from \"hr\".\"emps\" as t")
+        .returnsUnordered("C=100", "C=110", "C=150", "C=200");
+  }
+
   @Test void testLeftJoin() {
     CalciteAssert.hr()
         .query("select e.\"deptno\", d.\"deptno\"\n"
