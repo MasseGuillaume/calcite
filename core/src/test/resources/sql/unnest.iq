@@ -1678,6 +1678,37 @@ LEFT JOIN LATERAL (SELECT * FROM (SELECT t1.n AS x, t1.arr AS a) AS s,
 
 !ok
 
+# [CALCITE-3484] SqlToRelConverter: ClassCastException when processing a query with ANY and UNNEST
+# Result validated with PostgreSQL
+select id
+from (values (1, array['john', 'mary']), (2, array['bob', 'ann'])) as d (id, names)
+where 'john' = some (select e.n from unnest(d.names) as e (n));
++----+
+| ID |
++----+
+|  1 |
++----+
+(1 row)
+
+!ok
+
+# NOT IN, where the sub-query returns a nullable column.
+# Result validated with PostgreSQL
+select dname
+from dept
+where deptno not in (select mgr from emp where emp.deptno = dept.deptno)
+order by dname;
++------------+
+| DNAME      |
++------------+
+| OPERATIONS |
+| RESEARCH   |
+| SALES      |
++------------+
+(3 rows)
+
+!ok
+
 # [CALCITE-8026] ClassCastException for query with Uncollect
 # The Uncollect passes the ARRAY column through, and has 8 output columns.
 # Result validated with PostgreSQL 14 and DuckDB 2.0.
