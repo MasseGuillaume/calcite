@@ -358,6 +358,20 @@ class JdbcAdapterTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2246">[CALCITE-2246]
+   * column alias in view will cause duplicate column exception</a>. */
+  @Test void testJoinInSubQueryWithDuplicateColumn() {
+    CalciteAssert.model(JdbcTest.SCOTT_MODEL)
+        .query("select *\n"
+            + "from (\n"
+            + "  select t0.deptno as deptno, t0.dname as name\n"
+            + "  from dept as t0\n"
+            + "  left join emp as t1 on t0.deptno = t1.deptno) as v\n"
+            + "limit 1")
+        .returns("DEPTNO=10; NAME=ACCOUNTING\n");
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-1865">[CALCITE-1865]
    * select count(1) from (select sum(1) .... without group by failed</a>. */
   @Test void testCountOfAggregateWithoutGroupBy() {
