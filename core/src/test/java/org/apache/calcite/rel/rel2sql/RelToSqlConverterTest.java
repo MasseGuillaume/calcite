@@ -140,6 +140,7 @@ import java.util.stream.IntStream;
 import static org.apache.calcite.test.Matchers.isLinux;
 
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -3297,6 +3298,30 @@ class RelToSqlConverterTest {
         .ok(prestoExpected)
         .withTrino()
         .ok(trinoExpected);
+  }
+
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-5582">[CALCITE-5582]
+   * Not in or not exist subquery can't work with Oracle db</a>. */
+  @Test void testNotExistsOracle() {
+    final String query = "select \"department_id\"\n"
+        + "from \"department\" as d\n"
+        + "where not exists (\n"
+        + "  select 1 from \"employee\" as e\n"
+        + "  where e.\"department_id\" = d.\"department_id\")";
+    final RuleSet rules =
+        RuleSets.ofList(CoreRules.FILTER_SUB_QUERY_TO_CORRELATE);
+    final String sql = sql(query).withOracle(11).optimize(rules, null).exec();
+    assertThat(sql, containsString("(1 = 1)"));
+    assertThat(sql, not(containsString("TRUE")));
+  }
+
+  /** As {@link #testNotExistsOracle()}, but a condition that is simplified to TRUE. */
+  @Test void testTrueLiteralOracle() {
+    final String query = "select 1 = 1 as b from \"product\"";
+    final String expected = "SELECT (1 = 1) \"B\"\n"
+        + "FROM \"foodmart\".\"product\"";
+    sql(query).withOracle(11).ok(expected);
   }
 
   /** Test case for
