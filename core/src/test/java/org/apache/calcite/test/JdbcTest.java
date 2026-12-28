@@ -185,6 +185,7 @@ import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.arrayWithSize;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.hasToString;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -2458,6 +2459,26 @@ public class JdbcTest {
     assertFalse(rs.next());
 
     calciteConnection.close();
+  }
+
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2117">[CALCITE-2117]
+   * IllegalStateException when accessing data with type MAP ARRAY</a>. */
+  @Test void testArrayOfMaps() {
+    CalciteAssert.that()
+        .query("select array[1, 2] as a, array[map['key', 'value']] as m")
+        .returns(resultSet -> {
+          try {
+            assertThat(resultSet.next(), is(true));
+            final Object[] maps = (Object[]) resultSet.getArray(2).getArray();
+            assertThat(maps, arrayWithSize(1));
+            assertThat(maps[0], hasToString("{key=value}"));
+            assertThat(resultSet.getObject(2), hasToString("[{key=value}]"));
+            assertThat(resultSet.next(), is(false));
+          } catch (SQLException e) {
+            throw TestUtil.rethrow(e);
+          }
+        });
   }
 
   /** Tests the {@code CARDINALITY} function applied to an array column. */
