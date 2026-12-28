@@ -262,6 +262,61 @@ class JdbcAdapterTest {
     }
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1906">[CALCITE-1906]
+   * JdbcSortRule has a bug and it is never chosen</a>. */
+  @Test void testPushDownSortWithoutProject() {
+    CalciteAssert.model(JdbcTest.SCOTT_MODEL)
+        .query("select * from dept order by dname")
+        .explainContains("JdbcSort(sort0=[$1], dir0=[ASC])")
+        .returns("DEPTNO=10; DNAME=ACCOUNTING; LOC=NEW YORK\n"
+            + "DEPTNO=40; DNAME=OPERATIONS; LOC=BOSTON\n"
+            + "DEPTNO=20; DNAME=RESEARCH; LOC=DALLAS\n"
+            + "DEPTNO=30; DNAME=SALES; LOC=CHICAGO\n");
+  }
+
+  /** As {@link #testPushDownSortWithoutProject()}, but with a Project. */
+  @Test void testPushDownSortWithProject() {
+    CalciteAssert.model(JdbcTest.SCOTT_MODEL)
+        .query("select deptno, dname from dept order by dname")
+        .explainContains("PLAN=JdbcToEnumerableConverter\n"
+            + "  JdbcSort(sort0=[$1], dir0=[ASC])\n"
+            + "    JdbcProject(DEPTNO=[$0], DNAME=[$1])\n"
+            + "      JdbcTableScan(table=[[SCOTT, DEPT]])")
+        .returns("DEPTNO=10; DNAME=ACCOUNTING\n"
+            + "DEPTNO=40; DNAME=OPERATIONS\n"
+            + "DEPTNO=20; DNAME=RESEARCH\n"
+            + "DEPTNO=30; DNAME=SALES\n");
+  }
+
+  /** As {@link #testPushDownSortWithProject()}, but LIMIT without ORDER BY. */
+  @Test void testPushDownLimitWithProject() {
+    CalciteAssert.model(JdbcTest.SCOTT_MODEL)
+        .query("select deptno, dname from dept limit 1")
+        .explainContains("PLAN=JdbcToEnumerableConverter\n"
+            + "  JdbcProject(DEPTNO=[$0], DNAME=[$1])\n"
+            + "    JdbcSort(fetch=[1])\n"
+            + "      JdbcTableScan(table=[[SCOTT, DEPT]])")
+        .returnsCount(1);
+  }
+
+  /** As {@link #testPushDownSortWithProject()}, but the input is a join of two
+   * tables that have a column with the same name. */
+  @Test void testPushDownSortOnJoin() {
+    CalciteAssert.model(JdbcTest.SCOTT_MODEL)
+        .query("select emp.deptno as e, dept.dname as n, dept.deptno as d\n"
+            + "from emp\n"
+            + "join dept on emp.deptno = dept.deptno\n"
+            + "where dept.dname like '%E%' and emp.job = 'MANAGER'\n"
+            + "order by 1 desc")
+        .explainContains("PLAN=JdbcToEnumerableConverter\n"
+            + "  JdbcProject(E=[$1], N=[$3], D=[$2])\n"
+            + "    JdbcSort(sort0=[$1], dir0=[DESC])\n"
+            + "      JdbcJoin(condition=[=($1, $2)], joinType=[inner])\n")
+        .returns("E=30; N=SALES; D=30\n"
+            + "E=20; N=RESEARCH; D=20\n");
+  }
+
   @Test void testEquiJoinPlan() {
     CalciteAssert.model(JdbcTest.SCOTT_MODEL)
         .query("select empno, ename, e.deptno, dname\n"
