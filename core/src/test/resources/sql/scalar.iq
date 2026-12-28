@@ -477,6 +477,30 @@ EnumerableCalc(expr#0..10=[{inputs}], EMPNO=[$t0], $f1=[$t10])
 # Reset to default value true
 !set trimfields true
 
+# [CALCITE-5024] Big INTERVAL_HOUR precision can't be converted to row expression
+# Result validated with PostgreSQL
+select interval '1000000' hour as h;
++----------+
+| H        |
++----------+
+| +1000000 |
++----------+
+(1 row)
+
+!ok
+
+# As above, but YEAR.
+# Result validated with PostgreSQL
+select interval '100' year as y;
++------+
+| Y    |
++------+
+| +100 |
++------+
+(1 row)
+
+!ok
+
 # [CALCITE-7057] NPE when decorrelating query containing nested correlated subqueries
 # Nested scalar sub-queries
 select
