@@ -1655,6 +1655,62 @@ X INTEGER(10) NOT NULL
 L INTEGER(10)
 !type
 
+# [CALCITE-1556] Window validation bug with order by agg
+# Result validated with PostgreSQL
+select deptno, rank() over (order by sum(sal) desc) as r
+from emp
+group by deptno
+order by deptno;
++--------+---+
+| DEPTNO | R |
++--------+---+
+|     10 | 3 |
+|     20 | 1 |
+|     30 | 2 |
++--------+---+
+(3 rows)
+
+!ok
+
+# As above, but the partition key is the GROUP BY key.
+# Result validated with PostgreSQL
+select rank() over (partition by deptno order by sum(sal) desc) as r
+from emp
+group by deptno;
++---+
+| R |
++---+
+| 1 |
+| 1 |
+| 1 |
++---+
+(3 rows)
+
+!ok
+
+# As above, but there is more than one group in each partition.
+# Result validated with PostgreSQL
+select deptno, job, rank() over (partition by deptno order by sum(sal) desc) as r
+from emp
+group by deptno, job
+order by deptno, r;
++--------+-----------+---+
+| DEPTNO | JOB       | R |
++--------+-----------+---+
+|     10 | PRESIDENT | 1 |
+|     10 | MANAGER   | 2 |
+|     10 | CLERK     | 3 |
+|     20 | ANALYST   | 1 |
+|     20 | MANAGER   | 2 |
+|     20 | CLERK     | 3 |
+|     30 | SALESMAN  | 1 |
+|     30 | MANAGER   | 2 |
+|     30 | CLERK     | 3 |
++--------+-----------+---+
+(9 rows)
+
+!ok
+
 # [CALCITE-8022] Rewrite window aggregates over entire partitions
 # as aggregates and joins
 # Check that these queries can run without a native window operator.
