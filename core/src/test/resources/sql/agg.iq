@@ -5350,6 +5350,21 @@ Invalid number of arguments to function 'COVAR_POP'. Was expecting 2 arguments
 
 !error
 
+# [CALCITE-878] Allow ORDER BY within COLLECT (an Oracle extension)
+# The supported syntax is WITHIN GROUP, added by [CALCITE-2224].
+select deptno, collect(ename) within group (order by sal desc) as e
+from emp
+where deptno = 10
+group by deptno;
++--------+-----------------------+
+| DEPTNO | E                     |
++--------+-----------------------+
+|     10 | [KING, CLARK, MILLER] |
++--------+-----------------------+
+(1 row)
+
+!ok
+
 # [CALCITE-8030] SqlValidatorUtil.hasEmptyGroup fails to detect empty grouping sets
 # under GROUP BY DISTINCT
 # Result validated with PostgreSQL 17.
