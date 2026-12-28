@@ -501,6 +501,19 @@ select interval '100' year as y;
 
 !ok
 
+# [CALCITE-5817] The lead field for the interval type should not be validated
+# Result validated with PostgreSQL
+select interval '100' day as d, interval '100:50' hour to minute as h,
+  interval '100' second as s;
++------+---------+-------------+
+| D    | H       | S           |
++------+---------+-------------+
+| +100 | +100:50 | +100.000000 |
++------+---------+-------------+
+(1 row)
+
+!ok
+
 # [CALCITE-7057] NPE when decorrelating query containing nested correlated subqueries
 # Nested scalar sub-queries
 select
