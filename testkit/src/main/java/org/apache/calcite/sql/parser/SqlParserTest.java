@@ -3082,6 +3082,20 @@ public class SqlParserTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2230">[CALCITE-2230]
+   * SqlWith unparse result is invalid</a>. */
+  @Test void testWithTwoItems() {
+    final String sql = "with a as (select * from t1), b as (select * from t2)\n"
+        + "select * from a, b";
+    final String expected = "WITH `A` AS (SELECT *\n"
+        + "FROM `T1`), `B` AS (SELECT *\n"
+        + "FROM `T2`) SELECT *\n"
+        + "FROM `A`,\n"
+        + "`B`";
+    sql(sql).ok(expected);
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-5252">[CALCITE-5252]
    * JDBC adapter sometimes miss parentheses around SELECT in WITH_ITEM body</a>. */
   @Test void testWithAsOrderBy() {
