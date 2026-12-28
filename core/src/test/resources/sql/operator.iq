@@ -379,6 +379,20 @@ select 6 & 3 as x;
 
 !ok
 
+# [CALCITE-1435] Wrong comparison of TIMESTAMP literals
+# Result validated with PostgreSQL
+select timestamp '2011-01-01 00:00:00.001' >= timestamp '2011-01-01 00:00:00.005' as ge,
+  timestamp '2011-01-01 00:00:00.001' < timestamp '2011-01-01 00:00:00.005' as lt
+from (values (1)) as t (x);
++-------+------+
+| GE    | LT   |
++-------+------+
+| false | true |
++-------+------+
+(1 row)
+
+!ok
+
 !use bookstore
 
 select au."birthPlace"['city'] as city from "bookstore"."authors" au;
