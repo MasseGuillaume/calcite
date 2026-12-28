@@ -371,6 +371,24 @@ EnumerableCalc(expr#0..7=[{inputs}], expr#8=[CAST($t7):INTEGER], expr#9=[25], ex
   EnumerableTableScan(table=[[scott, EMP]])
 !plan
 
+!use scott-oracle
+
+# [CALCITE-295] Add "!=" operator
+# Result validated with PostgreSQL
+select deptno from dept where deptno != 10 order by deptno;
++--------+
+| DEPTNO |
++--------+
+|     20 |
+|     30 |
+|     40 |
++--------+
+(3 rows)
+
+!ok
+
+!use scott
+
 # [CALCITE-5138] Join on condition generates wrong plan when the condition is sub-query
 
 # Bad: more than one value returned by sub-query
