@@ -3298,6 +3298,21 @@ class RelToSqlConverterTest {
         .ok(trinoExpected);
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1607">[CALCITE-1607]
+   * RelToSqlConverter assertion error with projection over sort</a>. */
+  @Test void testProjectOverSort() {
+    final Function<RelBuilder, RelNode> relFn = b -> b
+        .scan("EMP")
+        .sort(1)
+        .project(b.field(0), b.field(2), b.field(4))
+        .build();
+    final String expected = "SELECT \"EMPNO\", \"JOB\", \"HIREDATE\"\n"
+        + "FROM \"scott\".\"EMP\"\n"
+        + "ORDER BY \"ENAME\"";
+    relFn(relFn).ok(expected);
+  }
+
   /**
    * Test case for the base case of
    * <a href="https://issues.apache.org/jira/browse/CALCITE-6355">[CALCITE-6355]
