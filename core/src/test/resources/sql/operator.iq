@@ -488,6 +488,33 @@ select timestampadd(millisecond, 5, timestamp '2020-01-01 00:00:00') as a,
 
 !ok
 
+# [CALCITE-4837] FLOOR and CEIL of DATE/TIMESTAMP return wrong results for DECADE, CENTURY and MILLENNIUM
+select floor(d to decade) as fd, ceil(d to decade) as cd,
+  floor(d to century) as fc, ceil(d to century) as cc,
+  floor(d to millennium) as fm, ceil(d to millennium) as cm
+from (values (date '2021-10-07')) as t (d);
++------------+------------+------------+------------+------------+------------+
+| FD         | CD         | FC         | CC         | FM         | CM         |
++------------+------------+------------+------------+------------+------------+
+| 2020-01-01 | 2030-01-01 | 2001-01-01 | 2101-01-01 | 2001-01-01 | 3001-01-01 |
++------------+------------+------------+------------+------------+------------+
+(1 row)
+
+!ok
+
+# The year 2000 is in the 20th century, and in the 2nd millennium.
+select floor(d to century) as fc, ceil(d to century) as cc,
+  floor(d to millennium) as fm, ceil(d to millennium) as cm
+from (values (date '2000-06-01')) as t (d);
++------------+------------+------------+------------+
+| FC         | CC         | FM         | CM         |
++------------+------------+------------+------------+
+| 1901-01-01 | 2001-01-01 | 1001-01-01 | 2001-01-01 |
++------------+------------+------------+------------+
+(1 row)
+
+!ok
+
 !use bookstore
 
 select au."birthPlace"['city'] as city from "bookstore"."authors" au;
