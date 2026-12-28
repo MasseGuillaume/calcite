@@ -434,6 +434,47 @@ where a.ts <> b.ts;
 
 !ok
 
+# [CALCITE-1908] Mod function got exception in MOD(34.5,3), MOD(19,6.7) situation
+# Result validated with PostgreSQL
+select mod(34.5, 3) as a, mod(19, 6.7) as b;
++-----+-----+
+| A   | B   |
++-----+-----+
+| 1.5 | 5.6 |
++-----+-----+
+(1 row)
+
+!ok
+
+# As above, but with DOUBLE arguments.
+# Result validated with PostgreSQL
+select cast(mod(34.5e0, 3) as decimal(5, 2)) as a,
+  cast(mod(19, 6.7e0) as decimal(5, 2)) as b;
++------+------+
+| A    | B    |
++------+------+
+| 1.50 | 5.60 |
++------+------+
+(1 row)
+
+!ok
+
+!use scott-lenient
+
+# As above, but with the % operator.
+# Result validated with PostgreSQL
+select 11.6 % 2 as a, cast(34.5e0 % 3 as decimal(5, 2)) as b;
++-----+------+
+| A   | B    |
++-----+------+
+| 1.6 | 1.50 |
++-----+------+
+(1 row)
+
+!ok
+
+!use scott
+
 !use bookstore
 
 select au."birthPlace"['city'] as city from "bookstore"."authors" au;
