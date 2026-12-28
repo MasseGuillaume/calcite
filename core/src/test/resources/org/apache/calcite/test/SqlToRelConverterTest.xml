@@ -10873,6 +10873,27 @@ LogicalUnion(all=[true])
       <![CDATA[select empno from emp union all select deptno from dept]]>
     </Resource>
   </TestCase>
+  <TestCase name="testUnionCastsInputsToCommonType">
+    <Resource name="sql">
+      <![CDATA[select sum(bonus)
+from (
+  select sal as bonus from emp where empno < 100
+  union all
+  select sal * 0.5 as bonus from emp where empno >= 100)]]>
+    </Resource>
+    <Resource name="plan">
+      <![CDATA[
+LogicalAggregate(group=[{}], EXPR$0=[SUM($0)])
+  LogicalUnion(all=[true])
+    LogicalProject(BONUS=[CAST($5):DECIMAL(12, 1) NOT NULL])
+      LogicalFilter(condition=[<($0, 100)])
+        LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+    LogicalProject(BONUS=[*($5, 0.5:DECIMAL(2, 1))])
+      LogicalFilter(condition=[>=($0, 100)])
+        LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+]]>
+    </Resource>
+  </TestCase>
   <TestCase name="testUnionInFrom">
     <Resource name="sql">
       <![CDATA[select x0, x1 from (

@@ -4616,6 +4616,19 @@ class SqlToRelConverterTest extends SqlToRelTestBase {
     sql(sql).withExpand(false).ok();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2042">[CALCITE-2042]
+   * Compatible types of columns combined via set operators may need explicit type-casting
+   * conversion</a>. */
+  @Test void testUnionCastsInputsToCommonType() {
+    final String sql = "select sum(bonus)\n"
+        + "from (\n"
+        + "  select sal as bonus from emp where empno < 100\n"
+        + "  union all\n"
+        + "  select sal * 0.5 as bonus from emp where empno >= 100)";
+    sql(sql).ok();
+  }
+
   /** Tests a MERGE whose UPDATE contains a correlated sub-query, with
    * sub-queries expanded into joins ({@code expand = true}). */
   @Test void testMergeUpdateCorrelatedSubQueryExpanded() {
