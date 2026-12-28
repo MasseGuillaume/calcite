@@ -1709,6 +1709,41 @@ order by dname;
 
 !ok
 
+# [CALCITE-6521] CROSS JOIN UNNEST The results do not match expectations
+# Result validated with PostgreSQL
+select n, a
+from (values (array[2, 5], array['dog', 'cat', 'bird']),
+    (array[7, 8, 9], array['cow', 'pig'])) as x (numbers, animals)
+cross join unnest(numbers, animals) as t (n, a);
++---+------+
+| N | A    |
++---+------+
+| 2 | dog  |
+| 5 | cat  |
+| 7 | cow  |
+| 8 | pig  |
+| 9 |      |
+|   | bird |
++---+------+
+(6 rows)
+
+!ok
+
+# As above, but UNNEST is not in a join.
+# Result validated with PostgreSQL
+select *
+from unnest(array[1, 2], array[1, 2, 3]) as t (a, b);
++---+---+
+| A | B |
++---+---+
+| 1 | 1 |
+| 2 | 2 |
+|   | 3 |
++---+---+
+(3 rows)
+
+!ok
+
 # [CALCITE-8026] ClassCastException for query with Uncollect
 # The Uncollect passes the ARRAY column through, and has 8 output columns.
 # Result validated with PostgreSQL 14 and DuckDB 2.0.
