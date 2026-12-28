@@ -1197,6 +1197,49 @@ class UdfTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-455">[CALCITE-455]
+   * User-defined functions should be able to use custom java arguments</a>. */
+  @Test void testUserDefinedFunctionWithCustomClass() {
+    final String model = "{\n"
+        + "  version: '1.0',\n"
+        + "  schemas: [ {\n"
+        + "    name: 'adhoc',\n"
+        + "    functions: [\n"
+        + "      {name: 'MY_WRAP', className: '" + MyWrapFunction.class.getName() + "'},\n"
+        + "      {name: 'MY_UNWRAP', className: '" + MyUnwrapFunction.class.getName() + "'}\n"
+        + "    ]\n"
+        + "  } ]\n"
+        + "}";
+    CalciteAssert.model(model)
+        .query("select \"adhoc\".my_unwrap(\"adhoc\".my_wrap(x)) as p\n"
+            + "from (values (42), (43)) as t (x)")
+        .returns("P=42\nP=43\n");
+  }
+
+  /** User-defined class, to check custom data types. */
+  public static class MyIntWrapper {
+    final int v;
+
+    MyIntWrapper(int v) {
+      this.v = v;
+    }
+  }
+
+  /** User-defined function that returns a custom class. */
+  public static class MyWrapFunction {
+    public static MyIntWrapper eval(int v) {
+      return new MyIntWrapper(v);
+    }
+  }
+
+  /** User-defined function whose argument is a custom class. */
+  public static class MyUnwrapFunction {
+    public static int eval(MyIntWrapper w) {
+      return w.v;
+    }
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-1881">[CALCITE-1881]
    * Can't distinguish overloaded user-defined functions that have DATE and
    * TIMESTAMP arguments</a>. */
