@@ -95,6 +95,26 @@ class MaterializedViewRelOptRulesTest {
         .ok();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-3831">[CALCITE-3831]
+   * AbstractMaterializedViewRule throws exception with an Aggregate on a Project projecting
+   * duplicate RexNodes</a>. */
+  @Test void testAggregateOnProjectWithDuplicates() {
+    sql("select \"empid\" / 2, \"empid\",\n"
+            + "  floor(cast('1997-01-20 12:34:56' as timestamp) to month),\n"
+            + "  count(*) + 1 as c, sum(\"empid\") as s\n"
+            + "from \"emps\"\n"
+            + "group by \"empid\" / 2, \"empid\",\n"
+            + "  floor(cast('1997-01-20 12:34:56' as timestamp) to month)",
+        "select e1, e2, f, sum(e1) as s\n"
+            + "from (\n"
+            + "  select \"empid\" as e1, \"empid\" as e2,\n"
+            + "    floor(cast('1997-01-20 12:34:56' as timestamp) to year) as f\n"
+            + "  from \"emps\") as t1\n"
+            + "group by e1, e2, f")
+        .ok();
+  }
+
   @Test void testAggregateMaterializationNoAggregateFuncs1() {
     sql("select \"empid\", \"deptno\" from \"emps\" group by \"empid\", \"deptno\"",
         "select \"empid\", \"deptno\" from \"emps\" group by \"empid\", \"deptno\"").ok();
