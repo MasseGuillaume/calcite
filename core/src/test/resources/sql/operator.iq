@@ -393,6 +393,17 @@ from (values (1)) as t (x);
 
 !ok
 
+# [CALCITE-1467] SqlFunctions power
+select power(cast(10 as double), cast(2 as decimal)) as p;
++-------+
+| P     |
++-------+
+| 100.0 |
++-------+
+(1 row)
+
+!ok
+
 !use bookstore
 
 select au."birthPlace"['city'] as city from "bookstore"."authors" au;
