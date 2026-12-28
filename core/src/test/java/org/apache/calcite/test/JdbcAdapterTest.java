@@ -358,6 +358,16 @@ class JdbcAdapterTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-3662">[CALCITE-3662]
+   * Generate wrong SQL when plan contains Project(Sort(Aggregate)) and aggregate field has no
+   * alias</a>. */
+  @Test void testLimitOfAggregateWithoutAlias() {
+    CalciteAssert.model(JdbcTest.SCOTT_MODEL)
+        .query("select sum(sal) from emp where deptno = 10 group by deptno limit 10")
+        .returns("EXPR$0=8750.00\n");
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-2753">[CALCITE-2753]
    * ambiguous column error when push down a query that has a sub-query after IN and a LIMIT
    * keyword outmost to jdbc datasource</a>. */
