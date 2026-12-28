@@ -1040,6 +1040,21 @@ select convert(null using utf8);
 
 !ok
 
+!use oraclefunc
+
+# [CALCITE-3313] AssertionError for using an invalid type parameter in REGEXP_REPLACE
+select regexp_replace(12, '2', 'X', 1, 1, 'i') as r;
++----+
+| R  |
++----+
+| 1X |
++----+
+(1 row)
+
+!ok
+
+!use foodmart
+
 # [CALCITE-6774] REPLACE function returns wrong result when search pattern is an empty string
 select replace('ciao', '', 'ciao');
 +--------+
