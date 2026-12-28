@@ -5531,6 +5531,19 @@ Ordinal out of range
 
 !use scott
 
+# [CALCITE-5182] STDDEV returning NaN values
+# Result validated with PostgreSQL
+select stddev(x) as s
+from (values (1 + power(2, -52)), (1 + power(2, -51))) as t (x);
++-----+
+| S   |
++-----+
+| 0.0 |
++-----+
+(1 row)
+
+!ok
+
 # [CALCITE-8030] SqlValidatorUtil.hasEmptyGroup fails to detect empty grouping sets
 # under GROUP BY DISTINCT
 # Result validated with PostgreSQL 17.
