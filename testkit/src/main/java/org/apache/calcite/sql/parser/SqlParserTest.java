@@ -5998,6 +5998,17 @@ public class SqlParserTest {
     sql(sql2).ok(expected2);
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-5128">[CALCITE-5128]
+   * Support qualified names in UPDATE</a>. */
+  @Test void testUpdateQualifiedColumn() {
+    final String sql = "update pz.moon t set t.name = ?\n"
+        + "where t.obj_id = ? and t.name like ? escape '#'";
+    final String expected = "UPDATE `PZ`.`MOON` AS `T` SET `T`.`NAME` = ?\n"
+        + "WHERE ((`T`.`OBJ_ID` = ?) AND (`T`.`NAME` LIKE ? ESCAPE '#'))";
+    sql(sql).ok(expected);
+  }
+
   @Test void testMergeSelectSource() {
     final String sql = "merge into emps e "
         + "using (select * from tempemps where deptno is null) t "
