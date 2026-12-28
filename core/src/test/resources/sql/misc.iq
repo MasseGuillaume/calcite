@@ -2948,6 +2948,28 @@ values pi();
 
 !ok
 
+# [CALCITE-1862] StackOverflowException in RelMdUtil.estimateFilteredRows
+# Result validated with PostgreSQL
+select *
+from (
+  select *
+  from (
+    select cast(null as integer) as d
+    from dept)
+  where d is null and d is null)
+where d is null;
++---+
+| D |
++---+
+|   |
+|   |
+|   |
+|   |
++---+
+(4 rows)
+
+!ok
+
 !use scott-babel
 # Tests for https://issues.apache.org/jira/browse/CALCITE-6939
 # [CALCITE-6939] Add support for Lateral Column Alias
