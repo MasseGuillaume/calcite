@@ -524,6 +524,22 @@ select row(1, row(2))."EXPR$1" as r from (values (0)) as t (x);
 
 !ok
 
+# [CALCITE-7245] Codegen generates invalid java code with case when and ROW types
+select deptno, case when deptno = 10 then cast(row(1) as row(a integer)) end as r
+from dept
+order by deptno;
++--------+-----+
+| DEPTNO | R   |
++--------+-----+
+|     10 | {1} |
+|     20 |     |
+|     30 |     |
+|     40 |     |
++--------+-----+
+(4 rows)
+
+!ok
+
 # [CALCITE-7721] CAST of a ROW ARRAY element raises NullPointerException.
 select cast(t.arr[1] as row(x integer, y integer)) as v
 from (select ARRAY[ROW(1, 2)] as arr) as t;
