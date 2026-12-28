@@ -1197,6 +1197,14 @@ class UdfTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-4878">[CALCITE-4878]
+   * Calling a stored procedure is unsupported</a>. */
+  @Test void testCallUserDefinedFunction() {
+    withUdf().query("call \"adhoc\".my_str('Hello')")
+        .returnsValue("<Hello>");
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-3018">[CALCITE-3018]
    * User defined scalar function which returns a Date/Timestamp value causes error</a>. */
   @Test void testReturnDateWithOtherColumns() {
