@@ -6726,6 +6726,18 @@ class RelOptRulesTest extends RelOptTestBase {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-3762">[CALCITE-3762]
+   * AggregateProjectPullUpConstantsRule causes fields to be out of order</a>. */
+  @Test void testPullConstantThroughAggregateKeepsFieldOrder() {
+    final String sql = "select distinct job, 'huya' as plat, ename\n"
+        + "from emp\n"
+        + "where job = 'CLERK'";
+    sql(sql)
+        .withRule(CoreRules.AGGREGATE_PROJECT_PULL_UP_CONSTANTS)
+        .check();
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-2448">[CALCITE-2448]
    * AggregateProjectPullUpConstantsRule throws AssertionError</a>. */
   @Test void testPullConstantThroughAggregateOverFalseFilter() {

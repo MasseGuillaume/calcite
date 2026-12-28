@@ -14690,6 +14690,30 @@ LogicalProject(EXPR$0=[$0], EXPR$1=[+(2, 3)], EXPR$2=[$1])
 ]]>
     </Resource>
   </TestCase>
+  <TestCase name="testPullConstantThroughAggregateKeepsFieldOrder">
+    <Resource name="sql">
+      <![CDATA[select distinct job, 'huya' as plat, ename
+from emp
+where job = 'CLERK']]>
+    </Resource>
+    <Resource name="planBefore">
+      <![CDATA[
+LogicalAggregate(group=[{0, 1, 2}])
+  LogicalProject(JOB=[$2], PLAT=['huya'], ENAME=[$1])
+    LogicalFilter(condition=[=($2, 'CLERK')])
+      LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+]]>
+    </Resource>
+    <Resource name="planAfter">
+      <![CDATA[
+LogicalProject(JOB=['CLERK':VARCHAR(10)], PLAT=['huya'], ENAME=[$0])
+  LogicalAggregate(group=[{0}])
+    LogicalProject(ENAME=[$1])
+      LogicalFilter(condition=[=($2, 'CLERK')])
+        LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+]]>
+    </Resource>
+  </TestCase>
   <TestCase name="testPullConstantThroughAggregateOverFalseFilter">
     <Resource name="sql">
       <![CDATA[select 'a', -emp.deptno
