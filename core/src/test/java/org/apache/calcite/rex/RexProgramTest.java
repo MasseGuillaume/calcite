@@ -5583,6 +5583,18 @@ class RexProgramTest extends RexProgramTestBase {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-4398">[CALCITE-4398]
+   * RexSimplify introduces cast(nullable as nonnull)</a>. */
+  @Test void testSimplifyIsNotNullOfCase() {
+    final RexNode e =
+        isNotNull(
+            case_(
+                case_(trueLiteral, isFalse(lt(vInt(1), literal(0))), trueLiteral),
+                trueLiteral, falseLiteral));
+    checkSimplify(e, "true");
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-3500">[CALCITE-3500]
    * Validator infers incorrect type for "IS NOT DISTINCT FROM"</a>. */
   @Test void testSimplifyIsNotDistinctFromNullable() {
