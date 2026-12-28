@@ -3300,6 +3300,20 @@ class RelToSqlConverterTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-4987">[CALCITE-4987]
+   * JDBC adapter generates incorrect query when ORDER BY alias collides with field in SELECT
+   * ITEM</a>. */
+  @Test void testOrderByAliasSameAsColumn() {
+    final String query = "select sum(\"shelf_width\") as \"shelf_width\"\n"
+        + "from \"product\"\n"
+        + "order by \"shelf_width\"";
+    final String expected = "SELECT SUM(\"shelf_width\") AS \"shelf_width\"\n"
+        + "FROM \"foodmart\".\"product\"\n"
+        + "ORDER BY 1";
+    sql(query).ok(expected);
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-3933">[CALCITE-3933]
    * Incorrect SQL Emitted for Unicode for Several Dialects</a>. */
   @Test void testNonAsciiLiteral() {
