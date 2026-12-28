@@ -513,6 +513,17 @@ select a.row_col from (select row('str') as row_col) as a;
 
 !ok
 
+# [CALCITE-4065] Projecting a nested Row fails with org.apache.calcite.util.Util.needToImplement
+select row(1, row(2))."EXPR$1" as r from (values (0)) as t (x);
++-----+
+| R   |
++-----+
+| {2} |
++-----+
+(1 row)
+
+!ok
+
 # [CALCITE-7721] CAST of a ROW ARRAY element raises NullPointerException.
 select cast(t.arr[1] as row(x integer, y integer)) as v
 from (select ARRAY[ROW(1, 2)] as arr) as t;
