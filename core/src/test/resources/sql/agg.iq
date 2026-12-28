@@ -5456,6 +5456,24 @@ order by c, a;
 
 !ok
 
+# [CALCITE-3088] Multi-groupsets query failed due to data type preservation check
+# Result validated with PostgreSQL
+select a + 1 as x
+from (values (1, 2, 3, 4)) as t (a, b, c, d)
+group by cube(a, b)
+order by 1 nulls last;
++---+
+| X |
++---+
+| 2 |
+| 2 |
+|   |
+|   |
++---+
+(4 rows)
+
+!ok
+
 # [CALCITE-8030] SqlValidatorUtil.hasEmptyGroup fails to detect empty grouping sets
 # under GROUP BY DISTINCT
 # Result validated with PostgreSQL 17.
