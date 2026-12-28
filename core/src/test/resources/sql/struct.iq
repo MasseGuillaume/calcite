@@ -501,6 +501,18 @@ from (values (1)) as t2(x), (select ARRAY[ROW(ROW(1, 2), 3)] as arr) as t;
 
 !ok
 
+# [CALCITE-2515] Cannot SELECT ROW FROM ROW(single field)
+# Result validated with PostgreSQL
+select a.row_col from (select row('str') as row_col) as a;
++---------+
+| ROW_COL |
++---------+
+| {str}   |
++---------+
+(1 row)
+
+!ok
+
 # [CALCITE-7721] CAST of a ROW ARRAY element raises NullPointerException.
 select cast(t.arr[1] as row(x integer, y integer)) as v
 from (select ARRAY[ROW(1, 2)] as arr) as t;
