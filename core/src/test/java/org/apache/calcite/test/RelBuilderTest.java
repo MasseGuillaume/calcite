@@ -1799,6 +1799,17 @@ public class RelBuilderTest {
     assertThat(root, hasTree(expected));
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1891">[CALCITE-1891]
+   * NPE in RelBuilder.values() if types are not coercible</a>. */
+  @Test void testValuesWithIncompatibleTypes() {
+    final RelBuilder builder = RelBuilder.create(config().build());
+    final AssertionError e =
+        assertThrows(AssertionError.class, () ->
+            builder.values(new String[] {"a", "b"}, 1, "two", "three", 4));
+    assertThat(e.getMessage(), is("can't infer type for field 0, a"));
+  }
+
   /** Unlike {@link #testAggregate5()}, where the input to the Aggregate has at
    * most one row (zero or one rows), the input is known to be exactly one row,
    * and therefore can be converted to {@code Values}. */
