@@ -336,6 +336,19 @@ select
 
 !ok
 
+# [CALCITE-1256] Quoted reserved identifier should match for column names
+# Result validated with PostgreSQL
+select "USER", "CURRENT_TIME"
+from (values (1, 2)) as t ("USER", "CURRENT_TIME");
++------+--------------+
+| USER | CURRENT_TIME |
++------+--------------+
+|    1 |            2 |
++------+--------------+
+(1 row)
+
+!ok
+
 # [CALCITE-7348] Remove redundant extraction correlation variables when Trim Project Fields
 
 !set trimfields true
