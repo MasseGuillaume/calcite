@@ -1197,6 +1197,17 @@ class UdfTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-3018">[CALCITE-3018]
+   * User defined scalar function which returns a Date/Timestamp value causes error</a>. */
+  @Test void testReturnDateWithOtherColumns() {
+    withUdf()
+        .query("select \"adhoc\".\"toDateFun\"(x) as d,\n"
+            + "  \"adhoc\".\"toTimestampFun\"(x) as ts, 2 as c\n"
+            + "from (values (cast(86400000 as bigint)), (0)) as t (x)")
+        .runs();
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-455">[CALCITE-455]
    * User-defined functions should be able to use custom java arguments</a>. */
   @Test void testUserDefinedFunctionWithCustomClass() {
