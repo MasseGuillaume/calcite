@@ -5583,6 +5583,18 @@ class RexProgramTest extends RexProgramTestBase {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-3500">[CALCITE-3500]
+   * Validator infers incorrect type for "IS NOT DISTINCT FROM"</a>. */
+  @Test void testSimplifyIsNotDistinctFromNullable() {
+    // The operands are nullable, but the call is not
+    final RexNode gt =
+        gt(unaryPlus(abstractCast(literal(0), tInt(true))),
+            unaryPlus(literal(0)));
+    checkSimplifyFilter(lt(isNotDistinctFrom(gt, trueLiteral), trueLiteral),
+        "IS DISTINCT FROM(false, true)");
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-8048">[CALCITE-8048]
    * RexSimplify.simplifySearch incorrectly simplifies the operand of SEARCH</a>. */
   @Test void testSimplifyNotSearchKeepsUnknownAs() {
