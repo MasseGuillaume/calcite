@@ -6725,6 +6725,21 @@ class RelOptRulesTest extends RelOptTestBase {
     basePullConstantTroughAggregate();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2448">[CALCITE-2448]
+   * AggregateProjectPullUpConstantsRule throws AssertionError</a>. */
+  @Test void testPullConstantThroughAggregateOverFalseFilter() {
+    final String sql = "select 'a', -emp.deptno\n"
+        + "from emp\n"
+        + "where 'a' is null\n"
+        + "group by 'a', -emp.deptno";
+    sql(sql)
+        // Keep the Aggregate, though its input has no rows
+        .withRelBuilderConfig(c -> c.withAggregateUnique(true))
+        .withRule(CoreRules.AGGREGATE_PROJECT_PULL_UP_CONSTANTS)
+        .check();
+  }
+
   @Test void testPullConstantThroughAggregateSimpleNonNullable() {
     basePullConstantTroughAggregate();
   }
