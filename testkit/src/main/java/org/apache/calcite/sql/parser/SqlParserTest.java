@@ -5817,6 +5817,19 @@ public class SqlParserTest {
         .fails(pattern);
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-4820">[CALCITE-4820]
+   * INSERT Queries have keyword ROW inserted VALUES</a>. */
+  @Test void testInsertValuesUnparseWithoutRow() {
+    final String sql = "insert into t values (1, 2, '5.0')";
+    sql(sql).withDialect(MYSQL)
+        .ok("INSERT INTO `t`\nVALUES (1, 2, '5.0')");
+    sql(sql).withDialect(POSTGRESQL)
+        .ok("INSERT INTO \"t\"\nVALUES (1, 2, '5.0')");
+    sql(sql).withDialect(MSSQL)
+        .ok("INSERT INTO [T]\nVALUES (1, 2, '5.0')");
+  }
+
   @Test void testInsertValuesDefault() {
     final String expected = "INSERT INTO `EMPS`\n"
         + "VALUES (ROW(1, DEFAULT, 'Fredkin'))";
