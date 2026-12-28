@@ -6205,6 +6205,28 @@ LogicalTableModify(table=[[CATALOG, SALES, EMPNULLABLES]], operation=[MERGE], up
 ]]>
     </Resource>
   </TestCase>
+  <TestCase name="testMergeInsertColumnsInDifferentOrder">
+    <Resource name="sql">
+      <![CDATA[merge into empnullables e
+using emp t
+on e.empno = t.empno
+when matched then update
+set ename = t.ename, deptno = t.deptno, sal = t.sal * .1
+when not matched then insert
+  (ename, empno, job, mgr, hiredate, sal, comm, deptno, slacker)
+values (t.ename, t.empno, t.job, t.mgr, t.hiredate, t.sal, t.comm,
+  t.deptno, t.slacker)]]>
+    </Resource>
+    <Resource name="plan">
+      <![CDATA[
+LogicalTableModify(table=[[CATALOG, SALES, EMPNULLABLES]], operation=[MERGE], updateColumnList=[[ENAME, DEPTNO, SAL]], flattened=[true])
+  LogicalProject(EMPNO=[$0], ENAME=[$1], JOB=[$2], MGR=[$3], HIREDATE=[$4], SAL=[$5], COMM=[$6], DEPTNO=[$7], SLACKER=[$8], EMPNO0=[$9], ENAME0=[$10], JOB0=[$11], MGR0=[$12], HIREDATE0=[$13], SAL0=[$14], COMM0=[$15], DEPTNO0=[$16], SLACKER0=[$17], ENAME1=[$1], DEPTNO1=[$7], $f20=[*($5, 0.1:DECIMAL(1, 1))])
+    LogicalJoin(condition=[=($9, $0)], joinType=[left])
+      LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+      LogicalTableScan(table=[[CATALOG, SALES, EMPNULLABLES]])
+]]>
+    </Resource>
+  </TestCase>
   <TestCase name="testMergeInsertCorrelatedSubQueryExpanded">
     <Resource name="sql">
       <![CDATA[merge into empnullables e
@@ -6225,6 +6247,63 @@ LogicalTableModify(table=[[CATALOG, SALES, EMPNULLABLES]], operation=[MERGE], up
             LogicalTableScan(table=[[CATALOG, SALES, EMP]])
           LogicalTableScan(table=[[CATALOG, SALES, EMPNULLABLES]])
         LogicalTableScan(table=[[CATALOG, SALES, DEPT]])
+]]>
+    </Resource>
+  </TestCase>
+  <TestCase name="testMergeInsertFromSubQueryWithCast">
+    <Resource name="sql">
+      <![CDATA[merge into empnullables e
+using (select empno, ename, cast(sal as decimal(10, 5)) as sal from emp) t
+on e.empno = t.empno
+when not matched then insert (ename, empno, sal)
+values (t.ename, t.empno, t.sal)]]>
+    </Resource>
+    <Resource name="plan">
+      <![CDATA[
+LogicalTableModify(table=[[CATALOG, SALES, EMPNULLABLES]], operation=[MERGE], updateColumnList=[[]], flattened=[true])
+  LogicalProject(EMPNO=[$0], ENAME=[$1], $f2=[null:VARCHAR(10)], $f3=[null:INTEGER], $f4=[null:TIMESTAMP(0)], SAL=[$2], $f6=[null:INTEGER], $f7=[null:INTEGER], $f8=[null:BOOLEAN])
+    LogicalJoin(condition=[=($3, $0)], joinType=[left])
+      LogicalProject(EMPNO=[$0], ENAME=[$1], SAL=[CAST($5):DECIMAL(10, 5) NOT NULL])
+        LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+      LogicalTableScan(table=[[CATALOG, SALES, EMPNULLABLES]])
+]]>
+    </Resource>
+  </TestCase>
+  <TestCase name="testMergeInsertFromSubQueryWithCastBack">
+    <Resource name="sql">
+      <![CDATA[merge into empnullables e
+using (select empno, ename, cast(sal as bigint) as sal from emp) t
+on e.empno = t.empno
+when matched then update set sal = t.sal
+when not matched then insert (empno, ename, sal)
+values (t.empno, t.ename, t.sal)]]>
+    </Resource>
+    <Resource name="plan">
+      <![CDATA[
+LogicalTableModify(table=[[CATALOG, SALES, EMPNULLABLES]], operation=[MERGE], updateColumnList=[[SAL]], flattened=[true])
+  LogicalProject(EMPNO=[$0], ENAME=[$1], $f2=[null:VARCHAR(10)], $f3=[null:INTEGER], $f4=[null:TIMESTAMP(0)], SAL=[$2], $f6=[null:INTEGER], $f7=[null:INTEGER], $f8=[null:BOOLEAN], EMPNO0=[$3], ENAME0=[$4], JOB=[$5], MGR=[$6], HIREDATE=[$7], SAL0=[$8], COMM=[$9], DEPTNO=[$10], SLACKER=[$11], SAL1=[$2])
+    LogicalJoin(condition=[=($3, $0)], joinType=[left])
+      LogicalProject(EMPNO=[$0], ENAME=[$1], SAL=[CAST($5):BIGINT NOT NULL])
+        LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+      LogicalTableScan(table=[[CATALOG, SALES, EMPNULLABLES]])
+]]>
+    </Resource>
+  </TestCase>
+  <TestCase name="testMergeInsertFromValues">
+    <Resource name="sql">
+      <![CDATA[merge into empnullables e
+using (values (1, 10)) as t (empno, sal)
+on e.empno = t.empno
+when not matched then insert (empno, ename, sal)
+values (1, 'a', 2)]]>
+    </Resource>
+    <Resource name="plan">
+      <![CDATA[
+LogicalTableModify(table=[[CATALOG, SALES, EMPNULLABLES]], operation=[MERGE], updateColumnList=[[]], flattened=[true])
+  LogicalProject($f0=[1], $f1=['a':VARCHAR(20)], $f2=[null:VARCHAR(10)], $f3=[null:INTEGER], $f4=[null:TIMESTAMP(0)], $f5=[2], $f6=[null:INTEGER], $f7=[null:INTEGER], $f8=[null:BOOLEAN])
+    LogicalJoin(condition=[=($2, $0)], joinType=[left])
+      LogicalValues(tuples=[[{ 1, 10 }]])
+      LogicalTableScan(table=[[CATALOG, SALES, EMPNULLABLES]])
 ]]>
     </Resource>
   </TestCase>

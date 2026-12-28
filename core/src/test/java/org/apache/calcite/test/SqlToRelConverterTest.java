@@ -4605,6 +4605,56 @@ class SqlToRelConverterTest extends SqlToRelTestBase {
     sql(sql).ok();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-6412">[CALCITE-6412]
+   * SqlToRelConverter fails to convert SqlMerge AST to relational expression</a>. */
+  @Test void testMergeInsertColumnsInDifferentOrder() {
+    final String sql = "merge into empnullables e\n"
+        + "using emp t\n"
+        + "on e.empno = t.empno\n"
+        + "when matched then update\n"
+        + "set ename = t.ename, deptno = t.deptno, sal = t.sal * .1\n"
+        + "when not matched then insert\n"
+        + "  (ename, empno, job, mgr, hiredate, sal, comm, deptno, slacker)\n"
+        + "values (t.ename, t.empno, t.job, t.mgr, t.hiredate, t.sal, t.comm,\n"
+        + "  t.deptno, t.slacker)";
+    sql(sql).ok();
+  }
+
+  /** As {@link #testMergeInsertColumnsInDifferentOrder()}, but the source is a
+   * sub-query with a cast. */
+  @Test void testMergeInsertFromSubQueryWithCast() {
+    final String sql = "merge into empnullables e\n"
+        + "using (select empno, ename, cast(sal as decimal(10, 5)) as sal from emp) t\n"
+        + "on e.empno = t.empno\n"
+        + "when not matched then insert (ename, empno, sal)\n"
+        + "values (t.ename, t.empno, t.sal)";
+    sql(sql).ok();
+  }
+
+  /** As {@link #testMergeInsertFromSubQueryWithCast()}, but the cast in the
+   * source and the cast to the type of the target column cancel out. */
+  @Test void testMergeInsertFromSubQueryWithCastBack() {
+    final String sql = "merge into empnullables e\n"
+        + "using (select empno, ename, cast(sal as bigint) as sal from emp) t\n"
+        + "on e.empno = t.empno\n"
+        + "when matched then update set sal = t.sal\n"
+        + "when not matched then insert (empno, ename, sal)\n"
+        + "values (t.empno, t.ename, t.sal)";
+    sql(sql).ok();
+  }
+
+  /** As {@link #testMergeInsertColumnsInDifferentOrder()}, but the source is
+   * VALUES, and the inserted values are literals. */
+  @Test void testMergeInsertFromValues() {
+    final String sql = "merge into empnullables e\n"
+        + "using (values (1, 10)) as t (empno, sal)\n"
+        + "on e.empno = t.empno\n"
+        + "when not matched then insert (empno, ename, sal)\n"
+        + "values (1, 'a', 2)";
+    sql(sql).ok();
+  }
+
   /** Tests a MERGE whose UPDATE contains a correlated sub-query referencing a
    * target column that has the same name as a source column. */
   @Test void testMergeUpdateCorrelatedSubQuery() {
