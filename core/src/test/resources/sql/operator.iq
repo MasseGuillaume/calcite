@@ -367,6 +367,18 @@ Y2 INTEGER(10) NOT NULL
 
 !ok
 
+# [CALCITE-1126] Add "&" operation
+# Result validated with PostgreSQL
+select 6 & 3 as x;
++---+
+| X |
++---+
+| 2 |
++---+
+(1 row)
+
+!ok
+
 !use bookstore
 
 select au."birthPlace"['city'] as city from "bookstore"."authors" au;
