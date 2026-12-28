@@ -5409,6 +5409,53 @@ group by grouping sets ((a), ());
 
 !ok
 
+# [CALCITE-2490] Wrong results when grouping set is repeated
+# Result validated with PostgreSQL
+select count(*) as c
+from (values (1)) as t (a)
+group by grouping sets ((a), (a));
++---+
+| C |
++---+
+| 1 |
+| 1 |
++---+
+(2 rows)
+
+!ok
+
+# As above, but the empty grouping set.
+# Result validated with PostgreSQL
+select count(*) as c
+from (values (1), (2)) as t (a)
+group by grouping sets ((), ());
++---+
+| C |
++---+
+| 2 |
+| 2 |
++---+
+(2 rows)
+
+!ok
+
+# As above, but the grouping sets are different.
+# Result validated with PostgreSQL
+select a, count(*) as c
+from (values (1), (2)) as t (a)
+group by grouping sets ((a), ())
+order by c, a;
++---+---+
+| A | C |
++---+---+
+| 1 | 1 |
+| 2 | 1 |
+|   | 2 |
++---+---+
+(3 rows)
+
+!ok
+
 # [CALCITE-8030] SqlValidatorUtil.hasEmptyGroup fails to detect empty grouping sets
 # under GROUP BY DISTINCT
 # Result validated with PostgreSQL 17.
