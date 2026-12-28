@@ -341,6 +341,57 @@ where deptno > 5 AND deptno < 20 AND mgr IS NULL;
 
 !ok
 
+# [CALCITE-682] Tuple comparison
+# Result validated with PostgreSQL
+select deptno from dept where (deptno, dname) = (10, 'ACCOUNTING');
++--------+
+| DEPTNO |
++--------+
+|     10 |
++--------+
+(1 row)
+
+!ok
+
+# Result validated with PostgreSQL
+select deptno from dept where (deptno, dname) > (20, 'A') order by deptno;
++--------+
+| DEPTNO |
++--------+
+|     20 |
+|     30 |
+|     40 |
++--------+
+(3 rows)
+
+!ok
+
+# Result validated with PostgreSQL
+select deptno from dept
+where (deptno, dname) in ((10, 'ACCOUNTING'), (20, 'SALES'), (30, 'SALES'))
+order by deptno;
++--------+
+| DEPTNO |
++--------+
+|     10 |
+|     30 |
++--------+
+(2 rows)
+
+!ok
+
+# Result validated with PostgreSQL
+select deptno from dept
+where (deptno, dname) in (select deptno, 'SALES' from emp where sal < 1000);
++--------+
+| DEPTNO |
++--------+
+|     30 |
++--------+
+(1 row)
+
+!ok
+
 # [CALCITE-1794] Expressions with numeric comparisons are not simplified when CAST is present
 
 # Pull up predicate simplified plan has only 'deptno = 25' and has dropped the 'deptno <> 20' condition.
