@@ -5365,6 +5365,50 @@ group by deptno;
 
 !ok
 
+# [CALCITE-2283] aggregate over empty set , throw java.lang.NullPointerException
+# Result validated with PostgreSQL
+select count(distinct deptno) as c, count(sal) as s
+from emp
+where 1 = 2;
++---+---+
+| C | S |
++---+---+
+| 0 | 0 |
++---+---+
+(1 row)
+
+!ok
+
+# The empty grouping set returns one row, even if the input is empty.
+# Result validated with PostgreSQL
+select count(*) as c
+from emp
+where false
+group by grouping sets ((deptno), ());
++---+
+| C |
++---+
+| 0 |
++---+
+(1 row)
+
+!ok
+
+# As above, but the grouping key is NULL. The two rows are not duplicates.
+# Result validated with PostgreSQL
+select a, count(*) as c
+from (values (null)) as t (a)
+group by grouping sets ((a), ());
++---+---+
+| A | C |
++---+---+
+|   | 1 |
+|   | 1 |
++---+---+
+(2 rows)
+
+!ok
+
 # [CALCITE-8030] SqlValidatorUtil.hasEmptyGroup fails to detect empty grouping sets
 # under GROUP BY DISTINCT
 # Result validated with PostgreSQL 17.
