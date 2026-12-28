@@ -303,6 +303,15 @@ class JdbcAdapterTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1865">[CALCITE-1865]
+   * select count(1) from (select sum(1) .... without group by failed</a>. */
+  @Test void testCountOfAggregateWithoutGroupBy() {
+    CalciteAssert.model(JdbcTest.SCOTT_MODEL)
+        .query("select count(1) as c from (select sum(1) from dept) as a")
+        .returns("C=1\n");
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-6401">[CALCITE-6401]
    * JdbcAdapter cannot push down NOT IN sub-queries</a>. */
   @Test void testPushDownNotIn() {
