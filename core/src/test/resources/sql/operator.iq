@@ -475,6 +475,19 @@ select 11.6 % 2 as a, cast(34.5e0 % 3 as decimal(5, 2)) as b;
 
 !use scott
 
+# [CALCITE-3528] TIMESTAMPADD/TIMESTAMPDIFF can't handle unit of MILLISECOND
+select timestampadd(millisecond, 5, timestamp '2020-01-01 00:00:00') as a,
+  timestampdiff(millisecond, timestamp '2020-01-01 00:00:00',
+    timestamp '2020-01-01 00:00:02') as d;
++-------------------------+------+
+| A                       | D    |
++-------------------------+------+
+| 2020-01-01 00:00:00.005 | 2000 |
++-------------------------+------+
+(1 row)
+
+!ok
+
 !use bookstore
 
 select au."birthPlace"['city'] as city from "bookstore"."authors" au;
