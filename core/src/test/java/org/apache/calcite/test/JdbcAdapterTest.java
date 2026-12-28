@@ -358,6 +358,19 @@ class JdbcAdapterTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2753">[CALCITE-2753]
+   * ambiguous column error when push down a query that has a sub-query after IN and a LIMIT
+   * keyword outmost to jdbc datasource</a>. */
+  @Test void testInSubQueryOnSameTableWithLimit() {
+    CalciteAssert.model(JdbcTest.SCOTT_MODEL)
+        .query("select *\n"
+            + "from dept\n"
+            + "where deptno in (select deptno from dept where dname = 'SALES')\n"
+            + "limit 100")
+        .returns("DEPTNO=30; DNAME=SALES; LOC=CHICAGO\n");
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-2246">[CALCITE-2246]
    * column alias in view will cause duplicate column exception</a>. */
   @Test void testJoinInSubQueryWithDuplicateColumn() {
