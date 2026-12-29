@@ -1330,6 +1330,31 @@ class JdbcAdapterTest {
     });
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1672">[CALCITE-1672]
+   * schema name alias doesn't work in INSERT INTO</a>. */
+  @Test void testTableModifyUsesJdbcSchemaName() {
+    // The name of the schema is "S" in Calcite, and "SCOTT" in the database
+    final String model =
+        JdbcTest.SCOTT_MODEL.replace("name: 'SCOTT'", "name: 'S'")
+            .replace("defaultSchema: 'SCOTT'", "defaultSchema: 'S'");
+    // No row matches the conditions, so the data does not change
+    final AssertThat that =
+        CalciteAssert.model(model)
+            .enable(CalciteAssert.DB == DatabaseInstance.HSQLDB);
+    that.query("update \"S\".\"DEPT\" set \"LOC\" = 'PARIS' where \"DEPTNO\" = 99")
+        .planUpdateHasSql("UPDATE \"SCOTT\".\"DEPT\" SET \"LOC\" = 'PARIS'\n"
+            + "WHERE CAST(\"DEPTNO\" AS INTEGER) = 99", 0);
+    that.query("delete from \"S\".\"DEPT\" where \"DEPTNO\" = 99")
+        .planUpdateHasSql("DELETE FROM \"SCOTT\".\"DEPT\"\n"
+            + "WHERE CAST(\"DEPTNO\" AS INTEGER) = 99", 0);
+    that.query("insert into \"S\".\"DEPT\"\n"
+        + "select * from \"S\".\"DEPT\" where \"DEPTNO\" = 99")
+        .planUpdateHasSql("INSERT INTO \"SCOTT\".\"DEPT\" (\"DEPTNO\", \"DNAME\", \"LOC\")\n"
+            + "SELECT *\nFROM \"SCOTT\".\"DEPT\"\n"
+            + "WHERE CAST(\"DEPTNO\" AS INTEGER) = 99", 0);
+  }
+
   @Test void testTableModifyInsertMultiValues() throws Exception {
     final String sql = "INSERT INTO \"foodmart\".\"expense_fact\"(\n"
         + " \"store_id\", \"account_id\", \"exp_date\", \"time_id\","
