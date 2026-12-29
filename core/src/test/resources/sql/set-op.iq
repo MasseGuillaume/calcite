@@ -262,6 +262,38 @@ select * from emp natural join dept where job = 'CLERK';
 parse failed: Encountered "natural" at line 1, column 6.
 !error
 
+# [CALCITE-1268] Union should apply explicit Project over its children if they have different but coercible types
+# Result validated with PostgreSQL
+select empno, sal from emp where empno = 7369
+union all
+select deptno, deptno from dept where deptno = 10
+order by empno;
++-------+--------+
+| EMPNO | SAL    |
++-------+--------+
+|    10 |  10.00 |
+|  7369 | 800.00 |
++-------+--------+
+(2 rows)
+
+!ok
+
+# As above, but with a DECIMAL and a CHAR literal.
+# Result validated with PostgreSQL
+select deptno, dname from dept where deptno = 10
+union all
+select 1.5, 'abc' from dept where deptno = 10
+order by deptno;
++--------+------------+
+| DEPTNO | DNAME      |
++--------+------------+
+|    1.5 | abc        |
+|   10.0 | ACCOUNTING |
++--------+------------+
+(2 rows)
+
+!ok
+
 # [CALCITE-6303] UNION with CTE(s) results in exception during query validation
 (SELECT 123)
 UNION
