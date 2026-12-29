@@ -416,6 +416,27 @@ public class MaterializedViewSubstitutionVisitorTest {
         .ok();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-4194">[CALCITE-4194]
+   * Materialized recognition failed when query contains cast type conversion</a>. */
+  @Test void testAggregateOfCast() {
+    sql("select \"empid\", count(\"deptno\")\n"
+            + "from \"emps\" where \"empid\" > 10 group by \"empid\"",
+        "select \"empid\", count(cast(\"deptno\" as bigint))\n"
+            + "from \"emps\" where \"empid\" > 10 group by \"empid\"")
+        .ok();
+  }
+
+  /** As {@link #testAggregateOfCast()}, but the cast may lose information, so
+   * the materialized view cannot be used. */
+  @Test void testAggregateOfLossyCast() {
+    sql("select \"empid\", sum(\"deptno\")\n"
+            + "from \"emps\" where \"empid\" > 10 group by \"empid\"",
+        "select \"empid\", sum(cast(\"deptno\" as tinyint))\n"
+            + "from \"emps\" where \"empid\" > 10 group by \"empid\"")
+        .noMat();
+  }
+
   @Test void testAggregate3() {
     String mv = ""
         + "select \"deptno\", sum(\"salary\"), sum(\"commission\"), sum(\"k\")\n"
