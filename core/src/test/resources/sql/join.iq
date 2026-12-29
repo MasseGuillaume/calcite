@@ -1518,6 +1518,62 @@ on t1.id = t2.id or not exists(select *
 
 !ok
 
+# [CALCITE-6469] Join on condition generates wrong plan when the condition is IN sub-query
+select e.ename, b.ename as b
+from emp as e
+left join bonus as b on e.deptno in (select deptno from dept)
+order by e.ename;
++--------+---+
+| ENAME  | B |
++--------+---+
+| ADAMS  |   |
+| ALLEN  |   |
+| BLAKE  |   |
+| CLARK  |   |
+| FORD   |   |
+| JAMES  |   |
+| JONES  |   |
+| KING   |   |
+| MARTIN |   |
+| MILLER |   |
+| SCOTT  |   |
+| SMITH  |   |
+| TURNER |   |
+| WARD   |   |
++--------+---+
+(14 rows)
+
+!ok
+
+# As above, but the condition is on the right input.
+# Result validated with PostgreSQL
+select b.ename as b, e.ename
+from (select * from emp where deptno = 10) as b
+left join emp as e on e.deptno in (select deptno from dept where dname = 'RESEARCH')
+order by b.ename, e.ename;
++--------+-------+
+| B      | ENAME |
++--------+-------+
+| CLARK  | ADAMS |
+| CLARK  | FORD  |
+| CLARK  | JONES |
+| CLARK  | SCOTT |
+| CLARK  | SMITH |
+| KING   | ADAMS |
+| KING   | FORD  |
+| KING   | JONES |
+| KING   | SCOTT |
+| KING   | SMITH |
+| MILLER | ADAMS |
+| MILLER | FORD  |
+| MILLER | JONES |
+| MILLER | SCOTT |
+| MILLER | SMITH |
++--------+-------+
+(15 rows)
+
+!ok
+
 # [CALCITE-7207] Semi Join RelNode cannot be translated into correct MySQL SQL
 # This SQL comes from RelToSqlConverterTest.testSemiJoinMysqlNoExtraAlias()
 !use scott-mysql
