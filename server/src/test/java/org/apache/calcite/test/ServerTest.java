@@ -203,6 +203,27 @@ class ServerTest {
     }
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-7033">[CALCITE-7033]
+   * Extended string literals on insert</a>. */
+  @Test void testInsertStringsOfDifferentLengths() throws Exception {
+    try (Connection c = connect();
+         Statement s = c.createStatement()) {
+      s.execute("create table t (id integer, name varchar, ts timestamp)");
+      s.executeUpdate("insert into t values\n"
+          + "(5, 'name3', '2021-09-01 17:00:00'),\n"
+          + "(6, 'name11', '2021-12-01 18:00:00')");
+      // The shorter string is not padded with spaces
+      try (ResultSet r = s.executeQuery("select name from t order by id")) {
+        assertThat(r.next(), is(true));
+        assertThat(r.getString(1), is("name3"));
+        assertThat(r.next(), is(true));
+        assertThat(r.getString(1), is("name11"));
+        assertThat(r.next(), is(false));
+      }
+    }
+  }
+
   /** Tests that DELETE returns the correct row count when
    * 0, 1, or multiple rows match the predicate.
    * Exercises {@link org.apache.calcite.server.MutableArrayTable} via the
