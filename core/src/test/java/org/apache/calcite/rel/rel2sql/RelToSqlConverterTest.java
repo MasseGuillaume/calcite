@@ -2384,6 +2384,27 @@ class RelToSqlConverterTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-5519">[CALCITE-5519]
+   * RelToSql converter fails when aggregate under filter with correlation variable</a>. */
+  @Test void testExistsWithFilterOnAggregate() {
+    final String query = "select \"product_name\" from \"product\"\n"
+        + "where exists (select 1 from (\n"
+        + "  select b.\"customer_id\" as customer_id, max(b.\"unit_sales\") as umax\n"
+        + "  from \"sales_fact_1997\" b\n"
+        + "  group by b.\"customer_id\")\n"
+        + "  where umax > \"product_id\")";
+    final String expected = "SELECT \"product_name\"\n"
+        + "FROM \"foodmart\".\"product\" AS \"product\"\n"
+        + "WHERE EXISTS (SELECT \"customer_id\" AS \"CUSTOMER_ID\", "
+        + "MAX(\"unit_sales\") AS \"UMAX\"\n"
+        + "FROM \"foodmart\".\"sales_fact_1997\"\n"
+        + "GROUP BY \"customer_id\"\n"
+        + "HAVING CAST(MAX(\"unit_sales\") AS DECIMAL(14, "
+        + "4)) > CAST(\"product\".\"product_id\" AS DECIMAL(14, 4)))";
+    sql(query).withConfig(c -> c.withExpand(false)).ok(expected);
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-4491">[CALCITE-4491]
    * Aggregation of window function produces invalid SQL for PostgreSQL</a>. */
   @Test void testAggregatedWindowFunction() {
