@@ -879,6 +879,18 @@ from (values 0) as t(x);
 EnumerableValues(tuples=[[{ true, false, true, false, true, false, true, false }]])
 !plan
 
+# [CALCITE-2745] RexSimplify fails with ClassCastException when the expression contains comparisons of operands with different types
+# Result validated with PostgreSQL
+select ename from emp where empno = '7369' and empno > 0;
++-------+
+| ENAME |
++-------+
+| SMITH |
++-------+
+(1 row)
+
+!ok
+
 # [CALCITE-4871] CAST a literal to DECIMAL type return wrong result
 
 # when precision greater than the max precision, use the max precision replace the precision
