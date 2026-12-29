@@ -165,6 +165,7 @@ import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
 
@@ -6051,6 +6052,18 @@ public class JdbcTest {
         .query("select count(*) as c from \"customer\" "
             + "where cast(\"customer_id\" as char(20)) = 'this string is longer than 30 characters'")
         .returns("C=0\n");
+  }
+
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-3869">[CALCITE-3869]
+   * Stackoverflow with large OR statements</a>. */
+  @Test void testLargeOr() {
+    final String condition = IntStream.range(0, 1000)
+        .mapToObj(i -> "\"empid\" = " + i)
+        .collect(Collectors.joining(" or "));
+    CalciteAssert.hr()
+        .query("select \"empid\" from \"hr\".\"emps\" where " + condition)
+        .returnsUnordered("empid=100", "empid=110", "empid=150", "empid=200");
   }
 
   /** Test case for
