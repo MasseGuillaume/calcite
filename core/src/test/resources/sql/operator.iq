@@ -842,6 +842,24 @@ SELECT
 
 !ok
 
+!use scott
+
+# [CALCITE-2165] SqlCallingBinding.getOperandLiteralValue should ignore AssertionError
+# Result validated with PostgreSQL
+select 1 * 2 * empno as x
+from emp
+where empno = 7369;
++-------+
+| X     |
++-------+
+| 14738 |
++-------+
+(1 row)
+
+!ok
+
+!use bookstore
+
 # [CALCITE-7692] FLOOR/CEIL of INTERVAL produces wrong results
 # FLOOR and CEIL of an interval round to the interval's leading unit,
 # whether or not the operand is a literal.
