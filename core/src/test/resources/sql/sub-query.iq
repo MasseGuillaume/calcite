@@ -11843,6 +11843,36 @@ order by t1.ename;
 
 !ok
 
+# [CALCITE-4686] SubQueryRemoveRule.matchJoin should correctly rewrite all sub-queries
+# Result validated with PostgreSQL
+select d.dname, e.ename
+from emp as e
+left join dept as d on e.deptno in (select deptno from emp where sal > 2900)
+  and d.deptno in (select deptno from emp where sal > 2900)
+  and e.deptno = d.deptno
+order by e.ename;
++------------+--------+
+| DNAME      | ENAME  |
++------------+--------+
+| RESEARCH   | ADAMS  |
+|            | ALLEN  |
+|            | BLAKE  |
+| ACCOUNTING | CLARK  |
+| RESEARCH   | FORD   |
+|            | JAMES  |
+| RESEARCH   | JONES  |
+| ACCOUNTING | KING   |
+|            | MARTIN |
+| ACCOUNTING | MILLER |
+| RESEARCH   | SCOTT  |
+| RESEARCH   | SMITH  |
+|            | TURNER |
+|            | WARD   |
++------------+--------+
+(14 rows)
+
+!ok
+
 # [CALCITE-7930] Correlated sub-query with ROLLUP or GROUPING SETS loses the
 # () group when the sub-query input is empty
 # The next 4 queries belong to CALCITE-7930: 2 queries, each run with
