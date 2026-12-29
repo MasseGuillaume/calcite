@@ -729,6 +729,19 @@ public class MaterializedViewSubstitutionVisitorTest {
     sql(mv, query).ok();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-4391">[CALCITE-4391]
+   * When the join condition order is different, materialized view recognition fails</a>. */
+  @Test void testLeftJoinConditionInDifferentOrder() {
+    sql("select a.\"deptno\", a.\"empid\"\n"
+            + "from \"emps\" a left join \"emps\" b\n"
+            + "on a.\"deptno\" = b.\"deptno\" and a.\"empid\" = b.\"empid\"",
+        "select a.\"empid\", a.\"deptno\"\n"
+            + "from \"emps\" a left join \"emps\" b\n"
+            + "on a.\"empid\" = b.\"empid\" and a.\"deptno\" = b.\"deptno\"")
+        .ok();
+  }
+
   @Test void testJoinOnRightProjectToJoin() {
     String mv = ""
         + "select * from\n"
