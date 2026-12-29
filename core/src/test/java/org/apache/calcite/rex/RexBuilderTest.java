@@ -825,6 +825,35 @@ class RexBuilderTest {
     }
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-5444">[CALCITE-5444]
+   * Error when trying to cast 0:DECIMAL(1,0) to 0:DECIMAL(1,1)</a>. */
+  @Test void testDecimalZeroWithoutIntegerDigits() {
+    final RelDataTypeFactory typeFactory =
+        new SqlTypeFactoryImpl(RelDataTypeSystem.DEFAULT);
+    final RelDataType type = typeFactory.createSqlType(SqlTypeName.DECIMAL, 1, 1);
+    final RexBuilder builder = new RexBuilder(typeFactory);
+    final RexLiteral literal =
+        (RexLiteral) builder.makeLiteral(BigDecimal.valueOf(0), type, false);
+    assertThat(literal, hasToString("0.0:DECIMAL(1, 1)"));
+    assertThat(literal.getType(), is(type));
+  }
+
+  /** As {@link #testDecimalZeroWithoutIntegerDigits()}, but zeros with
+   * different scales. */
+  @Test void testDecimalZerosWithoutIntegerDigits() {
+    final RelDataTypeFactory typeFactory =
+        new SqlTypeFactoryImpl(RelDataTypeSystem.DEFAULT);
+    final RelDataType type = typeFactory.createSqlType(SqlTypeName.DECIMAL, 1, 1);
+    final RexBuilder builder = new RexBuilder(typeFactory);
+    for (String s : new String[] {"0", "0.0", ".0"}) {
+      final RexLiteral literal =
+          (RexLiteral) builder.makeLiteral(new BigDecimal(s), type, false);
+      assertThat(literal, hasToString("0.0:DECIMAL(1, 1)"));
+      assertThat(literal.getType(), is(type));
+    }
+  }
+
   /** Tests {@link RexBuilder#makeExactLiteral(BigDecimal, RelDataType)}. */
   @Test void testDecimalWithRoundingMode() {
     final RelDataTypeFactory typeFactory =
