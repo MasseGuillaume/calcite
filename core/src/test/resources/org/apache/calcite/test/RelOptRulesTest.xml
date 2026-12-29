@@ -5170,6 +5170,30 @@ LogicalProject(DEPTNO=[$0], EXPR$1=[$3], EXPR$2=[$5], EXPR$3=[$7], EXPR$4=[$1])
 ]]>
     </Resource>
   </TestCase>
+  <TestCase name="testDistinctCountToJoinAndReduceSum">
+    <Resource name="sql">
+      <![CDATA[select sum(sal) as sm, count(sal) as nt,
+  count(distinct sal) as dnt
+from empnullables]]>
+    </Resource>
+    <Resource name="planBefore">
+      <![CDATA[
+LogicalAggregate(group=[{}], SM=[SUM($0)], NT=[COUNT($0)], DNT=[COUNT(DISTINCT $0)])
+  LogicalProject(SAL=[$5])
+    LogicalTableScan(table=[[CATALOG, SALES, EMPNULLABLES]])
+]]>
+    </Resource>
+    <Resource name="planAfter">
+      <![CDATA[
+LogicalProject(SM=[CASE(=($1, 0), null:INTEGER, $0)], NT=[$2], DNT=[$3])
+  LogicalAggregate(group=[{}], SM=[$SUM0($1)], agg#1=[COUNT($1)], NT=[$SUM0($2)], DNT=[COUNT($0)])
+    LogicalProject(SAL=[$0], SM=[CASE(=($2, 0), null:INTEGER, $1)], NT=[$2])
+      LogicalAggregate(group=[{0}], SM=[$SUM0($0)], agg#1=[COUNT($0)])
+        LogicalProject(SAL=[$5])
+          LogicalTableScan(table=[[CATALOG, SALES, EMPNULLABLES]])
+]]>
+    </Resource>
+  </TestCase>
   <TestCase name="testDistinctCountWithExpandSumType">
     <Resource name="sql">
       <![CDATA[SELECT count(comm), COUNT(DISTINCT comm) FROM emp]]>

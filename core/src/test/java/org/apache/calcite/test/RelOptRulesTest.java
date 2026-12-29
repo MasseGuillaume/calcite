@@ -2915,6 +2915,19 @@ class RelOptRulesTest extends RelOptTestBase {
         .check();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2047">[CALCITE-2047]
+   * AggregateReduceFunctionsRule throws "Type mismatch" AssertionError</a>. */
+  @Test void testDistinctCountToJoinAndReduceSum() {
+    final String sql = "select sum(sal) as sm, count(sal) as nt,\n"
+        + "  count(distinct sal) as dnt\n"
+        + "from empnullables";
+    sql(sql)
+        .withRule(CoreRules.AGGREGATE_EXPAND_DISTINCT_AGGREGATES_TO_JOIN,
+            CoreRules.AGGREGATE_REDUCE_FUNCTIONS)
+        .check();
+  }
+
   @Test void testDistinctCount1() {
     final String sql = "select deptno, count(distinct ename)\n"
         + "from sales.emp group by deptno";
