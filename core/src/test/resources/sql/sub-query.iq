@@ -12313,6 +12313,49 @@ ORDER BY d.deptno;
 
 !ok
 
+# [CALCITE-4984] RelNode decorrelation is generating wrong group keys
+# Result validated with PostgreSQL
+select t.deptno, 1 as y, sum(t.sal - x.s) as z
+from emp as t
+left join lateral (
+  select sum(a.sal) as s
+  from (select deptno from dept) as d
+  join (select * from emp where mgr = t.empno) as a
+    on d.deptno = a.deptno) as x on true
+group by t.deptno, 1
+order by t.deptno;
++--------+---+----------+
+| DEPTNO | Y | Z        |
++--------+---+----------+
+|     10 | 1 | -2125.00 |
+|     20 | 1 |  1075.00 |
+|     30 | 1 | -3700.00 |
++--------+---+----------+
+(3 rows)
+
+!ok
+
+# As above, but the constants cannot be ordinals.
+select t.deptno, 100 as y, 'foo' as s, sum(t.sal - x.s) as z
+from emp as t
+left join lateral (
+  select sum(a.sal) as s
+  from (select deptno from dept) as d
+  join (select * from emp where mgr = t.empno) as a
+    on d.deptno = a.deptno) as x on true
+group by t.deptno, 100, 'foo'
+order by t.deptno;
++--------+-----+-----+----------+
+| DEPTNO | Y   | S   | Z        |
++--------+-----+-----+----------+
+|     10 | 100 | foo | -2125.00 |
+|     20 | 100 | foo |  1075.00 |
+|     30 | 100 | foo | -3700.00 |
++--------+-----+-----+----------+
+(3 rows)
+
+!ok
+
 # [CALCITE-8028] RelDecorrelator rewrites an uncorrelated Sort with OFFSET or FETCH to ROW_NUMBER
 # The limit does not use the correlation, so it selects the same employees for
 # every outer row: the three lowest salaries, 800, 950 and 1100.
