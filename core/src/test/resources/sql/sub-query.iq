@@ -11932,6 +11932,28 @@ from dept;
 
 !set expand false
 
+# [CALCITE-6692] AssertionError in FilterCorrelateRule when decorrelating sub-queries with common variable
+# Result validated with PostgreSQL
+select d.dname
+from dept as d
+where exists (
+  select 1
+  from emp as e
+  where d.deptno = e.deptno
+  and exists (
+    select 1
+    from emp as p
+    where d.deptno = p.deptno
+    and p.job = 'SALESMAN'));
++-------+
+| DNAME |
++-------+
+| SALES |
++-------+
+(1 row)
+
+!ok
+
 # [CALCITE-7929] RelDecorrelator replaces an uncorrelated EXISTS with TRUE
 # when the query also has a correlated sub-query.
 # The expected output of each of the next 5 queries was validated in two
