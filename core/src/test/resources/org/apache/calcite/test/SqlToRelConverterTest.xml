@@ -4801,6 +4801,24 @@ LogicalDelta
 ]]>
     </Resource>
   </TestCase>
+  <TestCase name="testJoinTemporalTableOnSpecificTimestampWithTimeZone">
+    <Resource name="sql">
+      <![CDATA[select stream *
+from orders,
+  products_temporal for system_time as of
+    TIMESTAMP WITH TIME ZONE '2011-01-02 00:00:00 Asia/Shanghai']]>
+    </Resource>
+    <Resource name="plan">
+      <![CDATA[
+LogicalDelta
+  LogicalProject(ROWTIME=[$0], PRODUCTID=[$1], ORDERID=[$2], PRODUCTID0=[$3], NAME=[$4], SUPPLIERID=[$5], SYS_START=[$6], SYS_END=[$7], SYS_START_LOCAL_TIMESTAMP=[$8], SYS_END_LOCAL_TIMESTAMP=[$9])
+    LogicalJoin(condition=[true], joinType=[inner])
+      LogicalTableScan(table=[[CATALOG, SALES, ORDERS]])
+      LogicalSnapshot(period=[2011-01-02 00:00:00 Asia/Shanghai:TIMESTAMP_TZ(0)])
+        LogicalTableScan(table=[[CATALOG, SALES, PRODUCTS_TEMPORAL]])
+]]>
+    </Resource>
+  </TestCase>
   <TestCase name="testJoinUnnest">
     <Resource name="sql">
       <![CDATA[select*from dept as d, unnest(multiset[d.deptno * 2])]]>

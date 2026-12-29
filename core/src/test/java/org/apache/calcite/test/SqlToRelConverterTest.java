@@ -2166,6 +2166,17 @@ class SqlToRelConverterTest extends SqlToRelTestBase {
     sql(sql).withExtendedTester().ok();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-7139">[CALCITE-7139]
+   * SqlTimestampTzLiteral cannot be cast to class SqlTimestampLiteral</a>. */
+  @Test void testJoinTemporalTableOnSpecificTimestampWithTimeZone() {
+    final String sql = "select stream *\n"
+        + "from orders,\n"
+        + "  products_temporal for system_time as of\n"
+        + "    TIMESTAMP WITH TIME ZONE '2011-01-02 00:00:00 Asia/Shanghai'";
+    sql(sql).ok();
+  }
+
   @Test void testJoinTemporalTableOnColumnReference1() {
     final String sql = "select stream *\n"
         + "from orders\n"
