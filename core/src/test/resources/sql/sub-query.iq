@@ -10620,6 +10620,25 @@ select k from t group by k having max(a) not in (select s.b from s where s.k = t
 !ok
 !set expand false
 
+# [CALCITE-3495] RelDecorrelator generate plan with different semantics when handle Aggregate
+# Result validated with PostgreSQL
+with dept2 (deptno) as (values (0), (1)),
+  emp2 (deptno) as (values (1))
+select deptno
+from dept2 as a
+where deptno in (
+  select count(*) from emp2 as b where a.deptno = b.deptno)
+order by deptno;
++--------+
+| DEPTNO |
++--------+
+|      0 |
+|      1 |
++--------+
+(2 rows)
+
+!ok
+
 # [CALCITE-7873] Correlated subqueries in ON JOIN conditions crash the
 # compiler with expand=true
 # The results of the following queries were validated using Postgres.
