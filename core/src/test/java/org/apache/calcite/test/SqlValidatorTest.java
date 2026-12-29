@@ -15121,18 +15121,32 @@ public class SqlValidatorTest extends SqlValidatorTestCase {
         .ok();
   }
 
-  @Disabled("CALCITE-1727")
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1727">[CALCITE-1727]
+   * Update to a target column with a source value of incorrect data-type does not fail</a>. */
   @Test void testUpdateFailDataType() {
     sql("update emp"
-        + " set ^empNo^ = '5', deptno = 1, ename = 'Bob'"
+        + " set empNo = ^'5'^, deptno = 1, ename = 'Bob'"
+        + " where deptno = 10")
+        .withTypeCoercion(false)
+        .fails("Cannot assign to target field 'EMPNO' of type INTEGER"
+            + " from source field 'EXPR\\$0' of type CHAR\\(1\\)");
+    // With type coercion, a character string is converted, as in INSERT
+    sql("update emp"
+        + " set empNo = '5', deptno = 1, ename = 'Bob'"
+        + " where deptno = 10")
+        .ok();
+    sql("update emp"
+        + " set empNo = ^true^, deptno = 1, ename = 'Bob'"
         + " where deptno = 10")
         .fails("Cannot assign to target field 'EMPNO' of type INTEGER"
-            + " from source field 'EXPR$0' of type CHAR(1)");
+            + " from source field 'EXPR\\$0' of type BOOLEAN");
     sql("update emp(extra boolean)"
-        + " set ^extra^ = '5', deptno = 1, ename = 'Bob'"
+        + " set extra = ^'5'^, deptno = 1, ename = 'Bob'"
         + " where deptno = 10")
+        .withTypeCoercion(false)
         .fails("Cannot assign to target field 'EXTRA' of type BOOLEAN"
-            + " from source field 'EXPR$0' of type CHAR(1)");
+            + " from source field 'EXPR\\$0' of type CHAR\\(1\\)");
   }
 
   @Disabled("CALCITE-1727")
