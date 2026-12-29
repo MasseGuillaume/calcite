@@ -294,6 +294,50 @@ order by deptno;
 
 !ok
 
+# [CALCITE-1554] Supporting NULL as column in SELECT Statement
+# Result validated with PostgreSQL
+select deptno, dname, loc from dept where deptno = 10
+union
+select deptno, dname, null as loc from dept where deptno = 20
+order by deptno;
++--------+------------+----------+
+| DEPTNO | DNAME      | LOC      |
++--------+------------+----------+
+|     10 | ACCOUNTING | NEW YORK |
+|     20 | RESEARCH   |          |
++--------+------------+----------+
+(2 rows)
+
+!ok
+
+# As above, but without a UNION, so that the type of X is NULL.
+# Result validated with PostgreSQL
+select null as x, deptno from dept where deptno = 10;
++---+--------+
+| X | DEPTNO |
++---+--------+
+|   |     10 |
++---+--------+
+(1 row)
+
+!ok
+
+# As above, but NULL takes a numeric type and a date type.
+# Result validated with PostgreSQL
+select null as n, null as d from dept
+union
+select empno, hiredate from emp where empno = 7369
+order by n;
++------+------------+
+| N    | D          |
++------+------------+
+| 7369 | 1980-12-17 |
+|      |            |
++------+------------+
+(2 rows)
+
+!ok
+
 # [CALCITE-6303] UNION with CTE(s) results in exception during query validation
 (SELECT 123)
 UNION
