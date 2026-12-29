@@ -13975,6 +13975,44 @@ class RelToSqlConverterTest {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-7509">[CALCITE-7509]
+   * RelToSqlConverter fails to register correlation variable for scalar subquery above
+   * Aggregate</a>. */
+  @Test void testScalarSubQueryAboveAggregate() {
+    final String sql = "select e.deptno, sum(e.sal) as total,\n"
+        + "  (select sum(d.sal) from emp d where d.deptno = e.deptno) as i\n"
+        + "from emp e\n"
+        + "group by e.deptno";
+    final String expected = "SELECT \"DEPTNO\", SUM(\"SAL\") AS \"TOTAL\", (SELECT SUM(\"SAL\")\n"
+        + "FROM \"SCOTT\".\"EMP\"\n"
+        + "WHERE \"DEPTNO\" = \"t0\".\"DEPTNO\") AS \"I\"\n"
+        + "FROM \"SCOTT\".\"EMP\" AS \"t0\"\n"
+        + "GROUP BY \"DEPTNO\"";
+    sql(sql)
+        .withConfig(c -> c.withExpand(false))
+        .schema(CalciteAssert.SchemaSpec.JDBC_SCOTT)
+        .ok(expected);
+  }
+
+  /** As {@link #testScalarSubQueryAboveAggregate()}, but the sub-query is a
+   * COUNT on another table. */
+  @Test void testScalarSubQueryAboveAggregateOnOtherTable() {
+    final String sql = "select deptno, sum(sal) as total,\n"
+        + "  (select count(*) from dept d where d.deptno = emp.deptno) as i\n"
+        + "from emp\n"
+        + "group by deptno";
+    final String expected = "SELECT \"DEPTNO\", SUM(\"SAL\") AS \"TOTAL\", (SELECT COUNT(*)\n"
+        + "FROM \"SCOTT\".\"DEPT\"\n"
+        + "WHERE \"DEPTNO\" = \"t0\".\"DEPTNO\") AS \"I\"\n"
+        + "FROM \"SCOTT\".\"EMP\" AS \"t0\"\n"
+        + "GROUP BY \"DEPTNO\"";
+    sql(sql)
+        .withConfig(c -> c.withExpand(false))
+        .schema(CalciteAssert.SchemaSpec.JDBC_SCOTT)
+        .ok(expected);
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-7505">[CALCITE-7505]
    * RelToSqlConverter fails to alias outer relation for correlated sub-queries in Filter</a>. */
   @Test void testExistsSubQueryOverUnion() {
