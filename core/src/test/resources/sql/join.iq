@@ -388,6 +388,41 @@ cross join (bonus as b
 
 !ok
 
+# [CALCITE-2057] StackOverflowError when running a JDBC query
+# Result validated with PostgreSQL
+select d.dname, e.sal
+from emp as e
+join dept as d on d.deptno = cast(e.deptno as integer) and d.deptno = 10
+where d.deptno = 10
+and e.deptno = 10
+and e.hiredate = date '1981-11-17';
++------------+---------+
+| DNAME      | SAL     |
++------------+---------+
+| ACCOUNTING | 5000.00 |
++------------+---------+
+(1 row)
+
+!ok
+
+# As above, but the conditions contradict each other.
+# Result validated with PostgreSQL
+select *
+from (
+  select a.deptno as a, b.deptno as b, c.deptno as c
+  from dept as a
+  join dept as b on a.deptno = b.deptno
+  join dept as c on a.deptno = b.deptno
+  where b.deptno <= 10 and c.deptno <= 10) as z
+where a > 10 or b > 10;
++---+---+---+
+| A | B | C |
++---+---+---+
++---+---+---+
+(0 rows)
+
+!ok
+
 # [CALCITE-5168] Allow AS after parenthesized JOIN
 select d.dname, j.empno, j.ename
 from dept as d
