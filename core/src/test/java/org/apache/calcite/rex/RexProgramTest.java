@@ -2440,6 +2440,30 @@ class RexProgramTest extends RexProgramTestBase {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-3842">[CALCITE-3842]
+   * RexSimplify doesn't simplify range predicates</a>. */
+  @Test void testSimplifyOrOfUpperBounds() {
+    checkSimplify(or(le(vInt(), literal(10)), le(vInt(), literal(1))),
+        "<=(?0.int0, 10)");
+    checkSimplify(or(le(vInt(), literal(1)), le(vInt(), literal(10))),
+        "<=(?0.int0, 10)");
+  }
+
+  /** As {@link #testSimplifyOrOfUpperBounds()}, but with lower bounds too. */
+  @Test void testSimplifyOrOfUpperAndLowerBounds() {
+    // The ranges overlap, so the condition is true unless the operand is null
+    checkSimplify3(
+        or(lt(vInt(), literal(3)),
+            le(vInt(), literal(5)),
+            lt(vInt(), literal(10)),
+            gt(vInt(), literal(-2)),
+            gt(vInt(), literal(-5))),
+        "OR(IS NOT NULL(?0.int0), null)",
+        "IS NOT NULL(?0.int0)",
+        "true");
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-8064">[CALCITE-8064]
    * RexSimplify throws ClassCastException when it combines comparisons with an
    * exact and an approximate literal</a>. The value of 1 is a BigDecimal and
