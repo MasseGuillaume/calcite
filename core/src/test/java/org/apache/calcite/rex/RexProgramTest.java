@@ -3318,6 +3318,16 @@ class RexProgramTest extends RexProgramTestBase {
     checkSimplifyUnchanged(divideNode8);
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-7294">[CALCITE-7294]
+   * Simplify arguments to IS [NOT] NULL whenever possible</a>. */
+  @Test void testSimplifyArgumentOfIsNull() {
+    checkSimplify(isNull(coalesce(plus(vInt(), literal(0)), vInt(1))),
+        "IS NULL(COALESCE(?0.int0, ?0.int1))");
+    checkSimplify(isNotNull(coalesce(plus(vInt(), literal(0)), vInt(1))),
+        "IS NOT NULL(COALESCE(?0.int0, ?0.int1))");
+  }
+
   /** Test cases for IS NULL(x/y).
    * See <a href="https://issues.apache.org/jira/browse/CALCITE-7145">[CALCITE-7145]
    * RexSimplify should not simplify IS NULL(10/0)</a>. */
