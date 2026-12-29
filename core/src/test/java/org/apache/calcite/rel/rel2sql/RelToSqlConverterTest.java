@@ -2533,6 +2533,36 @@ class RelToSqlConverterTest {
     assertThat(toSql(root), isLinux(expectedSql));
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-5402">[CALCITE-5402]
+   * RelToSql generates invalid code if left and right side field names clash</a>. */
+  @Test void testSemiJoinNameClash() {
+    final RelBuilder builder = relBuilder();
+    final RelNode root = builder
+        .scan("DEPT")
+        .project(builder.field("DEPTNO"), builder.field("DNAME"))
+        .scan("EMP")
+        .filter(
+            builder.call(SqlStdOperatorTable.GREATER_THAN,
+                builder.field("EMPNO"), builder.literal(10)))
+        .project(builder.field("DEPTNO"))
+        .join(JoinRelType.SEMI,
+            builder.equals(builder.field(2, 0, "DEPTNO"),
+                builder.field(2, 1, "DEPTNO")))
+        .project(builder.field("DEPTNO"))
+        .build();
+    // Both sides of the condition are qualified; if the left one was not, it
+    // would refer to "t1"
+    final String expectedSql = "SELECT \"DEPTNO\"\n"
+        + "FROM \"scott\".\"DEPT\" AS \"t\"\n"
+        + "WHERE EXISTS (SELECT 1\n"
+        + "FROM (SELECT \"DEPTNO\"\n"
+        + "FROM \"scott\".\"EMP\"\n"
+        + "WHERE \"EMPNO\" > 10) AS \"t1\"\n"
+        + "WHERE \"t\".\"DEPTNO\" = \"t1\".\"DEPTNO\")";
+    assertThat(toSql(root), isLinux(expectedSql));
+  }
+
   @Test void testSemiJoinFilter() {
     final RelBuilder builder = relBuilder();
     final RelNode root = builder
