@@ -242,6 +242,43 @@ public class RelDecorrelatorTest {
     assertThat(after, hasTree(planAfter));
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-6567">[CALCITE-6567]
+   * RelDecorrelator has assertion error for AggregateRels</a>. */
+  @Test void testDecorrelateAggregateDirectlyUnderCorrelate() {
+    final RelBuilder builder = RelBuilder.create(config().build());
+    final Holder<RexCorrelVariable> v = Holder.empty();
+    final RelNode before = builder.scan("DEPT")
+        .variable(v::set)
+        .scan("EMP")
+        .filter(
+            builder.equals(builder.field(v.get(), "DEPTNO"),
+                builder.field("DEPTNO")))
+        .aggregate(builder.groupKey("DEPTNO"), builder.max(builder.field("SAL")))
+        .correlate(JoinRelType.LEFT, v.get().id, builder.field(2, 0, "DEPTNO"))
+        .build();
+
+    // The group key, 7, is greater than the number of fields of the Aggregate
+    final String planBefore = ""
+        + "LogicalCorrelate(correlation=[$cor0], joinType=[left], requiredColumns=[{0}])\n"
+        + "  LogicalTableScan(table=[[scott, DEPT]])\n"
+        + "  LogicalAggregate(group=[{7}], agg#0=[MAX($5)])\n"
+        + "    LogicalFilter(condition=[=($cor0.DEPTNO, $7)])\n"
+        + "      LogicalTableScan(table=[[scott, EMP]])\n";
+    assertThat(before, hasTree(planBefore));
+
+    final RelNode after = RelDecorrelator.decorrelateQuery(before, builder);
+
+    final String planAfter = ""
+        + "LogicalJoin(condition=[=($0, $3)], joinType=[left])\n"
+        + "  LogicalTableScan(table=[[scott, DEPT]])\n"
+        + "  LogicalAggregate(group=[{0}], agg#0=[MAX($1)])\n"
+        + "    LogicalProject(DEPTNO=[$7], SAL=[$5])\n"
+        + "      LogicalFilter(condition=[IS NOT NULL($7)])\n"
+        + "        LogicalTableScan(table=[[scott, EMP]])\n";
+    assertThat(after, hasTree(planAfter));
+  }
+
   /** Builds and decorrelates
    * {@code outer LEFT JOIN LATERAL (SELECT COUNT(*) FROM EMP
    * WHERE EMP.innerColumn = outer.outerColumn
