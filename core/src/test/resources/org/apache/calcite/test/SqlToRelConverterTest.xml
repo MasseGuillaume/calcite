@@ -3692,6 +3692,63 @@ LogicalFilter(condition=[=($cor0.DEPTNO, $7)])
 ]]>
     </Resource>
   </TestCase>
+  <TestCase name="testInCorrelatedSubQueryWithExpression">
+    <Resource name="sql">
+      <![CDATA[select deptno
+from emp e
+where deptno in (select deptno
+  from emp where empno = e.empno + 1)]]>
+    </Resource>
+    <Resource name="plan">
+      <![CDATA[
+LogicalProject(DEPTNO=[$7])
+  LogicalJoin(condition=[AND(=($7, $10), =($9, $11))], joinType=[inner])
+    LogicalProject(EMPNO=[$0], ENAME=[$1], JOB=[$2], MGR=[$3], HIREDATE=[$4], SAL=[$5], COMM=[$6], DEPTNO=[$7], SLACKER=[$8], $f9=[+($0, 1)])
+      LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+    LogicalAggregate(group=[{0, 1}])
+      LogicalProject(DEPTNO=[$7], EMPNO=[$0])
+        LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+]]>
+    </Resource>
+  </TestCase>
+  <TestCase name="testInCorrelatedSubQueryWithExpressionOnSameColumn">
+    <Resource name="sql">
+      <![CDATA[select deptno
+from dept d
+where deptno in (select deptno
+  from emp where empno = d.deptno + 1)]]>
+    </Resource>
+    <Resource name="plan">
+      <![CDATA[
+LogicalProject(DEPTNO=[$0])
+  LogicalJoin(condition=[AND(=($0, $3), =($2, $4))], joinType=[inner])
+    LogicalProject(DEPTNO=[$0], NAME=[$1], $f2=[+($0, 1)])
+      LogicalTableScan(table=[[CATALOG, SALES, DEPT]])
+    LogicalAggregate(group=[{0, 1}])
+      LogicalProject(DEPTNO=[$7], EMPNO=[$0])
+        LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+]]>
+    </Resource>
+  </TestCase>
+  <TestCase name="testInCorrelatedSubQueryWithVolatileExpression">
+    <Resource name="sql">
+      <![CDATA[select deptno
+from (select deptno, cast(rand() * empno as integer) as empno from emp) e
+where deptno in (select deptno
+  from emp where empno = e.empno + 1)]]>
+    </Resource>
+    <Resource name="plan">
+      <![CDATA[
+LogicalProject(DEPTNO=[$0])
+  LogicalJoin(condition=[AND(=($0, $3), =($2, $4))], joinType=[inner])
+    LogicalProject(DEPTNO=[$7], EMPNO=[CAST(*(RAND(), $0)):INTEGER NOT NULL], $f2=[+(CAST(*(RAND(), $0)):INTEGER NOT NULL, 1)])
+      LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+    LogicalAggregate(group=[{0, 1}])
+      LogicalProject(DEPTNO=[$7], EMPNO=[$0])
+        LogicalTableScan(table=[[CATALOG, SALES, EMP]])
+]]>
+    </Resource>
+  </TestCase>
   <TestCase name="testInDateColumnWithTypeCoercion">
     <Resource name="sql">
       <![CDATA[select * from emp_b where birthdate in ('2000-06-30', '2000-09-27')]]>

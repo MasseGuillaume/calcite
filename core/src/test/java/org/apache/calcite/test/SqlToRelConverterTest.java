@@ -3123,6 +3123,38 @@ class SqlToRelConverterTest extends SqlToRelTestBase {
   }
 
   /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2948">[CALCITE-2948]
+   * Complicated logical plan generated for in subquery with non-equi condition</a>. */
+  @Test void testInCorrelatedSubQueryWithExpression() {
+    // The plan has one join
+    final String sql = "select deptno\n"
+        + "from emp e\n"
+        + "where deptno in (select deptno\n"
+        + "  from emp where empno = e.empno + 1)";
+    sql(sql).withDecorrelate(true).ok();
+  }
+
+  /** As {@link #testInCorrelatedSubQueryWithExpression()}, but the same column
+   * is in the IN and in the correlation condition. */
+  @Test void testInCorrelatedSubQueryWithExpressionOnSameColumn() {
+    final String sql = "select deptno\n"
+        + "from dept d\n"
+        + "where deptno in (select deptno\n"
+        + "  from emp where empno = d.deptno + 1)";
+    sql(sql).withDecorrelate(true).ok();
+  }
+
+  /** As {@link #testInCorrelatedSubQueryWithExpression()}, but the outer query
+   * is not deterministic, so the plan must scan it only once. */
+  @Test void testInCorrelatedSubQueryWithVolatileExpression() {
+    final String sql = "select deptno\n"
+        + "from (select deptno, cast(rand() * empno as integer) as empno from emp) e\n"
+        + "where deptno in (select deptno\n"
+        + "  from emp where empno = e.empno + 1)";
+    sql(sql).withDecorrelate(true).ok();
+  }
+
+  /** Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-7562">[CALCITE-7562]
    * SqlToRel misses CAST in case IN expression without type coercion</a>. */
   @Test void testInDateColumnWithoutTypeCoercion() {
