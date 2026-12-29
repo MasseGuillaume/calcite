@@ -4543,6 +4543,25 @@ class SqlToRelConverterTest extends SqlToRelTestBase {
     sql(sql).ok();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-6570">[CALCITE-6570]
+   * UPDATE with sub-query that requires type cast gives AssertionError</a>. */
+  @Test void testUpdateSubQueryWithCast() {
+    final String sql = "update emp\n"
+        + "set empno = (\n"
+        + "  select cast(empno as bigint) from emp)";
+    sql(sql).ok();
+  }
+
+  /** As {@link #testUpdateSubQueryWithCast()}, but the sub-query is correlated,
+   * and is not expanded. */
+  @Test void testUpdateSubQueryWithCastCorrelated() {
+    final String sql = "update emp\n"
+        + "set empno = (\n"
+        + "  select cast(min(empno) as bigint) from emp as e where e.deptno = emp.deptno)";
+    sql(sql).withExpand(false).ok();
+  }
+
   /**
    * Test case for
    * <a href="https://issues.apache.org/jira/browse/CALCITE-3229">[CALCITE-3229]
