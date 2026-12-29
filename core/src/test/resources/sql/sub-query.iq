@@ -11260,6 +11260,24 @@ order by emp.deptno, emp.sal;
 !ok
 !set expand false
 
+# [CALCITE-4945] Runtime compilation fails on subquery
+# Result validated with PostgreSQL
+select e.deptno,
+  (select 1 from dept as e2 where e.deptno = -100) as x
+from dept as e
+order by e.deptno;
++--------+---+
+| DEPTNO | X |
++--------+---+
+|     10 |   |
+|     20 |   |
+|     30 |   |
+|     40 |   |
++--------+---+
+(4 rows)
+
+!ok
+
 # [CALCITE-7885] RelDecorrelator merges distinct correlation fields and produces extra rows
 # The result of this query was validated using Postgres.
 with t(x, y) as (values (1, 1), (2, 1)),
