@@ -18,6 +18,7 @@ package org.apache.calcite.test;
 import org.apache.calcite.adapter.enumerable.EnumerableConvention;
 import org.apache.calcite.adapter.enumerable.EnumerableRules;
 import org.apache.calcite.adapter.java.ReflectiveSchema;
+import org.apache.calcite.avatica.util.TimeUnitRange;
 import org.apache.calcite.config.CalciteConnectionProperty;
 import org.apache.calcite.config.Lex;
 import org.apache.calcite.jdbc.CalciteConnection;
@@ -1726,6 +1727,25 @@ public class RelBuilderTest {
         + "    LogicalTableScan(table=[[scott, EMP]])\n";
     assertThat(f.apply(createBuilder(c -> c.withPruneInputOfAggregate(false))),
         hasTree(expected2));
+  }
+
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1793">[CALCITE-1793]
+   * Allow RelBuilder to make calls to EXTRACT</a>. */
+  @Test void testExtract() throws SQLException {
+    final RelBuilder b = RelBuilder.create(config().build());
+    final RelNode root = b.scan("EMP")
+        .filter(b.equals(b.field("EMPNO"), b.literal(7369)))
+        .project(
+            b.alias(
+                b.call(SqlStdOperatorTable.EXTRACT,
+                    b.getRexBuilder().makeFlag(TimeUnitRange.YEAR),
+                    b.field("HIREDATE")), "Y"))
+        .build();
+    try (PreparedStatement preparedStatement = RelRunners.run(root)) {
+      final String s = CalciteAssert.toString(preparedStatement.executeQuery());
+      assertThat(s, is("Y=1980\n"));
+    }
   }
 
   /** Test case for

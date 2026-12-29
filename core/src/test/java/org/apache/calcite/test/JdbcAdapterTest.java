@@ -1904,6 +1904,19 @@ class JdbcAdapterTest {
     }
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1793">[CALCITE-1793]
+   * Allow RelBuilder to make calls to EXTRACT</a>. */
+  @Test void testPushDownExtract() {
+    CalciteAssert.model(JdbcTest.SCOTT_MODEL)
+        .query("select extract(year from hiredate) as y,\n"
+            + "  extract(year from date '2008-2-23') as z\n"
+            + "from emp where empno = 7369")
+        .explainContains("PLAN=JdbcToEnumerableConverter\n"
+            + "  JdbcProject(")
+        .returns("Y=1980; Z=2008\n");
+  }
+
   /** Acquires a lock, and releases it when closed. */
   static class LockWrapper implements AutoCloseable {
     private final Lock lock;
