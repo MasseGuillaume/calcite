@@ -880,6 +880,30 @@ join (select count(*) from (values (1)) where false) as r on true;
 
 !ok
 
+# [CALCITE-4643] AssertionError for outerjoin query
+# Result validated with PostgreSQL
+select e.ename, d.dname
+from emp as e
+left join dept as d on e.deptno = d.deptno
+where not exists (
+  select 1 from dept as x where x.dname = 'SALES' and x.deptno = d.deptno)
+order by e.ename;
++--------+------------+
+| ENAME  | DNAME      |
++--------+------------+
+| ADAMS  | RESEARCH   |
+| CLARK  | ACCOUNTING |
+| FORD   | RESEARCH   |
+| JONES  | RESEARCH   |
+| KING   | ACCOUNTING |
+| MILLER | ACCOUNTING |
+| SCOTT  | RESEARCH   |
+| SMITH  | RESEARCH   |
++--------+------------+
+(8 rows)
+
+!ok
+
 # [CALCITE-688] splitCondition does not behave correctly
 # when one side of the condition references columns from
 # different inputs
