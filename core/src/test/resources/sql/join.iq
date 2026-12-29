@@ -730,6 +730,26 @@ group by cube(emp.deptno, dept.deptno);
 
 !ok
 
+# [CALCITE-1503] Infinite loop occurs during query planning
+# Result validated with PostgreSQL
+select count(*) as c
+from (
+  select count(d.deptno) as c, e2.ename
+  from dept as d
+  join emp as e on d.deptno = e.deptno
+  join emp as e2 on d.deptno = e2.deptno
+  join emp as e3 on e.empno = e3.empno and e2.empno = e3.empno
+  where e.ename like '%A%'
+  group by e2.deptno, e2.ename) as t;
++---+
+| C |
++---+
+| 7 |
++---+
+(1 row)
+
+!ok
+
 # [CALCITE-8038] SemiJoinRule can add or drop rows with GROUPING SETS or a global aggregate
 # Null-safe LEFT JOIN with two matching grouping sets.
 # Same result on PostgreSQL 17.
