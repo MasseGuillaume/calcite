@@ -2607,6 +2607,18 @@ public class SqlParserTest {
             + "HAVING (COUNT(*) > 5)");
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1875">[CALCITE-1875]
+   * Get SqlNode's position when parsing SQL that contains parentheses, such as 'a+(b+c)'</a>. */
+  @Test void testPositionOfParenthesizedExpression() throws SqlParseException {
+    final SqlSelect select =
+        (SqlSelect) SqlParser.create("select c+(a+b) from t").parseQuery();
+    // The position includes the closing parenthesis
+    final SqlParserPos pos = select.getSelectList().getParserPosition();
+    assertThat(pos.getColumnNum(), is(8));
+    assertThat(pos.getEndColumnNum(), is(14));
+  }
+
   @Test void testGroupingSets() {
     sql("select deptno from emp\n"
         + "group by grouping sets (deptno, (deptno, gender), ())")
