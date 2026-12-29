@@ -3186,6 +3186,25 @@ class RexProgramTest extends RexProgramTestBase {
     assertThat(result, is(condition));
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-4678">[CALCITE-4678]
+   * AssertionError: result mismatch when simplifying case+search+isdistinctfrom+isnottrue</a>. */
+  @Test void testSimplifyIsNotTrueCaseSearch() {
+    final Sarg<BigDecimal> sarg =
+        Sarg.of(RexUnknownAs.TRUE,
+            ImmutableRangeSet.of(Range.lessThan(BigDecimal.ZERO)));
+    final RexNode search =
+        rexBuilder.makeCall(SqlStdOperatorTable.SEARCH, vInt(),
+            rexBuilder.makeSearchArgumentLiteral(sarg, tInt()));
+    final RexNode e =
+        isNotTrue(
+            case_(search, trueLiteral,
+                le(trueLiteral, isDistinctFrom(literal(0), literal(0)))));
+    // The paranoid simplifier checks that the result is equivalent
+    assertThat(simplify.simplifyUnknownAs(e, RexUnknownAs.TRUE),
+        hasToString("AND(=(0, 0), IS NOT NULL(?0.int0), >=(?0.int0, 0))"));
+  }
+
   @Test void testSimplifyRecurseIntoArithmetics() {
     checkSimplify(
         plus(literal(1),
