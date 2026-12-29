@@ -390,6 +390,16 @@ public class MaterializedViewSubstitutionVisitorTest {
         .ok();
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-2860">[CALCITE-2860]
+   * Recognize materialized views based on Aggregate</a>. */
+  @Test void testFilterOnGroupKeyOfAggregate() {
+    sql("select \"deptno\", count(*) as c from \"emps\" group by \"deptno\"",
+        "select \"deptno\", count(*) as c from \"emps\"\n"
+            + "where \"deptno\" = 10 group by \"deptno\"")
+        .ok();
+  }
+
   /**
    * Aggregation query at same level of aggregation as aggregation
    * materialization but with different row types. */
