@@ -11815,6 +11815,29 @@ order by e.ename;
 
 !ok
 
+# [CALCITE-2297] throws NPE in RelDecorrelator when optimizing Correlated SubQuery in Having
+# Result validated with PostgreSQL
+select ename, deptno
+from emp
+group by ename, deptno
+having max(sal) >= (
+  select max(sal)
+  from emp as b
+  where emp.deptno = b.deptno
+  group by b.deptno)
+order by ename;
++-------+--------+
+| ENAME | DEPTNO |
++-------+--------+
+| BLAKE |     30 |
+| FORD  |     20 |
+| KING  |     10 |
+| SCOTT |     20 |
++-------+--------+
+(4 rows)
+
+!ok
+
 # [CALCITE-2136] SubQueryRemoveRule.Project generated error plan
 # This sql program was validated in PostgreSQL
 select t1.ename as name,
