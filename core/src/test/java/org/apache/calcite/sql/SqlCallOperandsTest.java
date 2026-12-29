@@ -31,6 +31,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.hasToString;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -205,6 +206,22 @@ public class SqlCallOperandsTest {
     assertThat(sqlUpdate.getCondition(), equalTo(operandList.get(3)));
     assertThat(sqlUpdate.getSourceSelect(), equalTo(operandList.get(4)));
     assertThat(sqlUpdate.getAlias(), equalTo(operandList.get(5)));
+  }
+
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-4721">[CALCITE-4721]
+   * SqlSelect's setOperand method cannot set `hints`, failed with AssertionError</a>. */
+  @Test void testSqlSelectSetHints() throws SqlParseException {
+    final SqlSelect select =
+        (SqlSelect) SqlParser.create("select /*+ hint1 */ 1 from t").parseQuery();
+    final SqlSelect select2 =
+        (SqlSelect) SqlParser.create("select 1 from t").parseQuery();
+    final List<SqlNode> operandList = select.getOperandList();
+    for (int i = 0; i < operandList.size(); i++) {
+      select2.setOperand(i, operandList.get(i));
+    }
+    assertThat(select2.getHints(), hasToString("`HINT1`"));
+    assertThat(select2, hasToString(select.toString()));
   }
 
   /** Test case for
