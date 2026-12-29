@@ -2422,6 +2422,35 @@ class RelToSqlConverterTest {
     relFn(relFn).withOracle().ok(expectedOracle);
   }
 
+  /** Test case for
+   * <a href="https://issues.apache.org/jira/browse/CALCITE-1611">[CALCITE-1611]
+   * RelToSqlConverter not handling table alias reference correctly</a>. */
+  @Test void testJoinOfFilteredSelfJoinWithAlias() {
+    final RelBuilder builder = relBuilder();
+    final RelNode root = builder
+        .scan("DEPT")
+        .scan("DEPT")
+        .join(JoinRelType.INNER, "DEPTNO")
+        .filter(
+            builder.call(SqlStdOperatorTable.GREATER_THAN, builder.field(0),
+                builder.literal(10)))
+        .scan("DEPT").as("d3")
+        .join(JoinRelType.INNER, "DEPTNO")
+        .project(builder.field("d3", "DEPTNO"))
+        .build();
+    final String expectedSql = "SELECT \"DEPT1\".\"DEPTNO\"\n"
+        + "FROM (SELECT \"DEPT\".\"DEPTNO\" AS \"DEPTNO\", \"DEPT\".\"DNAME\" AS \"DNAME\", "
+        + "\"DEPT\".\"LOC\" AS \"LOC\", \"DEPT0\".\"DEPTNO\" AS \"DEPTNO0\", "
+        + "\"DEPT0\".\"DNAME\" AS \"DNAME0\", \"DEPT0\".\"LOC\" AS \"LOC0\"\n"
+        + "FROM \"scott\".\"DEPT\"\n"
+        + "INNER JOIN \"scott\".\"DEPT\" AS \"DEPT0\" ON \"DEPT\".\"DEPTNO\" = "
+        + "\"DEPT0\".\"DEPTNO\"\n"
+        + "WHERE \"DEPT\".\"DEPTNO\" > 10) AS \"t\"\n"
+        + "INNER JOIN \"scott\".\"DEPT\" AS \"DEPT1\" ON \"t\".\"DEPTNO\" = "
+        + "\"DEPT1\".\"DEPTNO\"";
+    assertThat(toSql(root), isLinux(expectedSql));
+  }
+
   /** Tests that RelToSqlConverter keeps a sub-query when the FILTER or the
    * WITHIN GROUP sort key of an aggregate call is a column that contains a
    * windowed aggregate. If the converter writes the expression of that column
