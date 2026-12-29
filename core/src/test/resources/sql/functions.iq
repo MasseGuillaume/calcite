@@ -1171,6 +1171,33 @@ select SUBSTRING('text' FROM NULL);
 
 !ok
 
+!use scott
+
+# [CALCITE-2472] {fn IFNULL(value1, value2)} doesn't work when value1 and value2 are different types
+select {fn ifnull(1, 2.5)} as a,
+  {fn ifnull(cast(null as integer), 2.5)} as b;
++-----+-----+
+| A   | B   |
++-----+-----+
+| 1.0 | 2.5 |
++-----+-----+
+(1 row)
+
+!ok
+
+# As above, but with character strings of different lengths.
+select {fn ifnull(cast(null as varchar(3)), 'abcdef')} as a;
++--------+
+| A      |
++--------+
+| abcdef |
++--------+
+(1 row)
+
+!ok
+
+!use aux
+
 # [CALCITE-7923] SUBSTRING index may silently overflow for BINARY arguments
 # Binary SUBSTRING computed start + length in int arithmetic and overflowed.
 # Validated on Postgres.
