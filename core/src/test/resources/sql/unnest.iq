@@ -1713,6 +1713,51 @@ from "hr"."depts" as d, unnest(d."employees") as e;
 !ok
 
 
+!use scott
+
+# [CALCITE-4680] AssertionError: contains $cor1, while converting SQL query containing UNNEST to logical plan using subquery expansion
+# Result validated with PostgreSQL
+with tab (field1, field2) as (
+  values ('a', array['a', 'b']), ('b', array['c']))
+select field1
+from tab as t1
+where t1.field1 not in (
+  select l.subfield
+  from tab as t2, unnest(t2.field2) as l (subfield)
+  where t1.field1 = t2.field1);
++--------+
+| FIELD1 |
++--------+
+| b      |
++--------+
+(1 row)
+
+!ok
+
+# As above, but the array contains rows, and one of the fields is NULL.
+with tab (field1, field2) as (
+  select 1 as field1, array[row(0), row(cast(null as integer))] as field2
+  union all
+  select 2, array[row(2), row(3)]
+  union all
+  select 3, array[row(4), row(5)])
+select field1
+from tab as t1
+where t1.field1 not in (
+  select l.subfield
+  from tab as t2, unnest(t2.field2) as l (subfield)
+  where t1.field1 = t2.field1);
++--------+
+| FIELD1 |
++--------+
+|      3 |
++--------+
+(1 row)
+
+!ok
+
+!use hr
+
 # [CALCITE-8056] Implicit type coercion is lost in the operands of a lateral
 # UNNEST. The validator casts the string S to a number in SIGN, ABS and +.
 # First, the expressions in the SELECT list.
