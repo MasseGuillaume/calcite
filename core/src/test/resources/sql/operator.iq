@@ -883,6 +883,23 @@ select floor(interval '2' hour + interval '90' minute) = interval '3' hour as fa
 
 !ok
 
+!use scott
+
+# [CALCITE-598] Add Maps / Collection support in WHERE clause
+select deptno
+from (select deptno, map['a', dname] as m from dept) as t
+where m = map['a', 'SALES'];
++--------+
+| DEPTNO |
++--------+
+|     30 |
++--------+
+(1 row)
+
+!ok
+
+!use bookstore
+
 # [CALCITE-7451] REINTERPRET should not be used in logical plans
 # CAST of a non-literal interval to an exact numeric type. A DECIMAL target
 # preserves the fractional part; an integer target truncates towards zero.
