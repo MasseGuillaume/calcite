@@ -2446,6 +2446,21 @@ EnumerableAggregate(group=[{}], C=[COUNT()])
   EnumerableValues(tuples=[[]])
 !plan
 
+# [CALCITE-4509] RexSimplify can't simplify redundant predicate in filter merge rule
+# The plan has only one comparison.
+select empno from emp where sal >= 1000 and sal > 2000;
+EnumerableCalc(expr#0..7=[{inputs}], expr#8=[CAST($t5):DECIMAL(12, 2)], expr#9=[2000.00:DECIMAL(12, 2)], expr#10=[>($t8, $t9)], EMPNO=[$t0], $condition=[$t10])
+  EnumerableTableScan(table=[[scott, EMP]])
+!plan
+
+# As above, but the redundant condition is an OR in an outer query.
+select empno
+from (select * from emp where ename = 'KING') as e
+where ename = 'SCOTT' or ename = 'KING';
+EnumerableCalc(expr#0..7=[{inputs}], expr#8=['KING':VARCHAR(10)], expr#9=[=($t1, $t8)], EMPNO=[$t0], $condition=[$t9])
+  EnumerableTableScan(table=[[scott, EMP]])
+!plan
+
 # [CALCITE-1659] Simplifying CAST('YYYY-MM-DD hh:mm:ss.SSS' as TIMESTAMP)
 # should round the sub-second fraction
 select TIMESTAMP '2016-02-26 19:06:00.123456789',
