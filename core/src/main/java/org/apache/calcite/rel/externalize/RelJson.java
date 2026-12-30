@@ -71,6 +71,7 @@ import org.apache.calcite.sql.fun.SqlLibraryOperatorTableFactory;
 import org.apache.calcite.sql.fun.SqlStdOperatorTable;
 import org.apache.calcite.sql.parser.SqlParserPos;
 import org.apache.calcite.sql.type.SqlTypeName;
+import org.apache.calcite.sql.type.SqlTypeUtil;
 import org.apache.calcite.sql.validate.SqlNameMatchers;
 import org.apache.calcite.util.DateString;
 import org.apache.calcite.util.ImmutableBitSet;
@@ -501,6 +502,29 @@ public class RelJson {
         collation);
   }
 
+  /** Makes the type of a character literal coercible, if its JSON has no
+   * collation.
+   *
+   * <p>{@link #toJson(RelDataType)} writes neither
+   * {@link SqlCollation#IMPLICIT} nor {@link SqlCollation#COERCIBLE}, and a
+   * type without a collation is read as IMPLICIT. That is right for a column,
+   * but the SQL standard says that a literal is coercible: it takes the
+   * collation of the other operand. Two IMPLICIT collations with different
+   * names cannot be combined, therefore an expression such as
+   * {@code column || 'a'} would fail if the literal was IMPLICIT. */
+  private static RelDataType withLiteralCollation(
+      RelDataTypeFactory typeFactory, RelDataType type, Object jsonType) {
+    final Charset charset = type.getCharset();
+    if (charset == null
+        || !SqlTypeUtil.inCharFamily(type)
+        || jsonType instanceof Map
+        && ((Map<?, ?>) jsonType).containsKey("collation")) {
+      return type;
+    }
+    return typeFactory.createTypeWithCharsetAndCollation(type, charset,
+        SqlCollation.COERCIBLE);
+  }
+
   private static SqlCollation toSqlCollation(String name,
       SqlCollation.Coercibility coercibility) {
     return name.endsWith(JavaCollation.NAME_SUFFIX)
@@ -775,12 +799,18 @@ public class RelJson {
   }
 
   /** Returns whether a collation can be created again from its name. That is
-   * not possible if its locale has a script, or if a sub-class of
-   * {@link SqlCollation} has names of its own. */
+   * not possible if its locale has a script, or if it is an instance of a
+   * sub-class that {@link #toSqlCollation} does not create. */
   private static boolean canRestore(SqlCollation collation) {
     try {
-      return toSqlCollation(collation.getCollationName(),
-          collation.getCoercibility()).equals(collation);
+      final SqlCollation restored =
+          toSqlCollation(collation.getCollationName(),
+              collation.getCoercibility());
+      // SqlCollation.equals compares only the names. Compare the classes too:
+      // a sub-class may have a standard name but its own Collator, which would
+      // be lost without any error.
+      return restored.getClass() == collation.getClass()
+          && restored.equals(collation);
     } catch (RuntimeException e) {
       return false;
     }
@@ -1074,7 +1104,9 @@ public class RelJson {
           // we just interpret the literal
           return toRex(relInput, literal);
         }
-        final RelDataType type = toType(typeFactory, get(map, "type"));
+        final RelDataType type =
+            withLiteralCollation(typeFactory,
+                toType(typeFactory, get(map, "type")), get(map, "type"));
         if (literal instanceof Map
             && ((Map<?, ?>) literal).containsKey("rangeSet")) {
           Sarg sarg = sargFromJson((Map) literal, type);

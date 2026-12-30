@@ -19,7 +19,9 @@ package org.apache.calcite.rel.externalize;
 import org.apache.calcite.adapter.java.ReflectiveSchema;
 import org.apache.calcite.avatica.util.TimeUnit;
 import org.apache.calcite.jdbc.JavaCollation;
+import org.apache.calcite.plan.RelOptCluster;
 import org.apache.calcite.plan.RelOptUtil;
+import org.apache.calcite.plan.volcano.VolcanoPlanner;
 import org.apache.calcite.rel.RelNode;
 import org.apache.calcite.rel.core.CorrelationId;
 import org.apache.calcite.rel.core.Project;
@@ -63,6 +65,7 @@ import org.apache.calcite.tools.RelBuilder;
 import org.apache.calcite.tools.RelConversionException;
 import org.apache.calcite.tools.ValidationException;
 import org.apache.calcite.util.JsonBuilder;
+import org.apache.calcite.util.NlsString;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.ImmutableList;
@@ -616,6 +619,71 @@ public class RelJsonTest {
       assertThat(type.getCharset(), is(StandardCharsets.UTF_8));
       assertThat(type.getCollation(), sameInstance(SqlCollation.IMPLICIT));
     }
+  }
+
+  /** Tests sub-classes of {@link SqlCollation} and {@link JavaCollation} that
+   * have a standard name but their own {@link Collator}. The name is not enough
+   * to restore them, therefore the type gets the default collation, not a
+   * collation that has the same name but sorts differently. */
+  @Test void testCollationSubclassWithStandardName() throws IOException {
+    final RelDataTypeFactory typeFactory = new UncachedTypeFactory();
+    final RelDataType varchar = typeFactory.createSqlType(SqlTypeName.VARCHAR);
+    final SqlCollation.Coercibility implicit =
+        SqlCollation.Coercibility.IMPLICIT;
+    final Collator collator = Collator.getInstance(Locale.GERMANY);
+    for (SqlCollation collation
+        : ImmutableList.of(
+            new SqlCollation("UTF-8$sv$3", implicit) {
+              @Override public Collator getCollator() {
+                return collator;
+              }
+            },
+            new JavaCollation(implicit, Locale.FRANCE, StandardCharsets.UTF_8,
+                Collator.PRIMARY) {
+              @Override public Collator getCollator() {
+                return collator;
+              }
+            })) {
+      final RelDataType type =
+          typeFactory.createTypeWithCharsetAndCollation(varchar,
+              StandardCharsets.UTF_8, collation);
+      final RelDataType type2 = roundTrip(typeFactory, type);
+      assertThat(type2.getCharset(), is(StandardCharsets.UTF_8));
+      assertThat(type2.getCollation(), sameInstance(SqlCollation.IMPLICIT));
+    }
+  }
+
+  /** Tests a call whose operands are an expression with a collation that is not
+   * the default, and a literal. The JSON has no type for the call, therefore the
+   * reader derives it. That works only if the literal is still coercible: the
+   * collations of two IMPLICIT operands must have the same name. */
+  @Test void testConcatOfCollationAndCoercibleLiteral() throws IOException {
+    final RelDataTypeFactory typeFactory = new UncachedTypeFactory();
+    final RexBuilder rexBuilder = new RexBuilder(typeFactory);
+    final RelOptCluster cluster =
+        RelOptCluster.create(new VolcanoPlanner(), rexBuilder);
+    final Charset charset = typeFactory.getDefaultCharset();
+    final RelDataType varchar =
+        typeFactory.createTypeWithCharsetAndCollation(
+            typeFactory.createSqlType(SqlTypeName.VARCHAR, 20), charset,
+            new SqlCollation(charset.name() + "$sv$3",
+                SqlCollation.Coercibility.IMPLICIT));
+    final RexNode literal =
+        rexBuilder.makeCharLiteral(
+            new NlsString("a", charset.name(), SqlCollation.COERCIBLE));
+    assertThat(literal.getType().getCollation(),
+        sameInstance(SqlCollation.COERCIBLE));
+    final RexNode node =
+        rexBuilder.makeCall(SqlStdOperatorTable.CONCAT,
+            rexBuilder.makeDynamicParam(varchar, 0), literal);
+
+    final JsonBuilder jsonBuilder = new JsonBuilder();
+    final String json =
+        jsonBuilder.toJsonString(
+            RelJson.create().withJsonBuilder(jsonBuilder).toJson(node));
+    final RexNode node2 = RelJsonReader.readRex(cluster, json);
+    assertThat(node2, is(node));
+    assertThat(node2.getType(), is(node.getType()));
   }
 
   /** Tests type factories that do not have the same default charset. */
