@@ -621,10 +621,9 @@ public class RelJsonTest {
     }
   }
 
-  /** Tests sub-classes of {@link SqlCollation} and {@link JavaCollation} that
-   * have a standard name but their own {@link Collator}. The name is not enough
-   * to restore them, therefore the type gets the default collation, not a
-   * collation that has the same name but sorts differently. */
+  /** Tests that a sub-class of {@link SqlCollation} with its own
+   * {@link Collator} is not turned into a plain {@link SqlCollation}, even if
+   * it has a standard name. Its type gets the default collation instead. */
   @Test void testCollationSubclassWithStandardName() throws IOException {
     final RelDataTypeFactory typeFactory = new UncachedTypeFactory();
     final RelDataType varchar = typeFactory.createSqlType(SqlTypeName.VARCHAR);
@@ -653,10 +652,9 @@ public class RelJsonTest {
     }
   }
 
-  /** Tests a call whose operands are an expression with a collation that is not
-   * the default, and a literal. The JSON has no type for the call, therefore the
-   * reader derives it. That works only if the literal is still coercible: the
-   * collations of two IMPLICIT operands must have the same name. */
+  /** Tests that {@code column || 'a'} works when the column has a non-default
+   * collation. A literal is COERCIBLE when its JSON has no collation, so it
+   * takes the collation of the column. */
   @Test void testConcatOfCollationAndCoercibleLiteral() throws IOException {
     final RelDataTypeFactory typeFactory = new UncachedTypeFactory();
     final RexBuilder rexBuilder = new RexBuilder(typeFactory);
